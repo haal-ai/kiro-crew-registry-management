@@ -1,0 +1,50 @@
+{
+  "name": "registry-management",
+  "displayName": "Registry Management",
+  "version": "0.3.0",
+  "description": "Install and update approved Kiro Crew apps from ordered registries using your own Git access. Proof of concept; review prerequisites before deployment.",
+  "author": "Kiro Crew Contributors",
+  "tags": [
+    "registry",
+    "install",
+    "internal",
+    "apps"
+  ],
+  "iconPath": "ui/icon.svg",
+  "permissions": {
+    "api": [
+      "/api/apps/registry-management",
+      "/api/apps/registry-management/*"
+    ],
+    "mcpTools": [],
+    "network": false,
+    "storage": true,
+    "spawn": false,
+    "cron": true
+  },
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes"
+    }
+  },
+  "crons": [
+    {
+      "name": "daily-refresh",
+      "cron_expr": "0 0 * * *",
+      "timezone": "UTC",
+      "script": "backend/refresh_cron.py:run_daily_refresh",
+      "persistent_session": false,
+      "silent": true
+    }
+  ],
+  "ui": {
+    "entry": "index.mjs",
+    "pages": [
+      {
+        "route": "/registry-management",
+        "label": "Registry Management",
+        "iconUrl": "icon.svg"
+      }
+    ]
+  }
+}

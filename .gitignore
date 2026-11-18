@@ -1,0 +1,12 @@
+data/
+.app_secret
+app-crons.json
+installed.json
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.venv/
+.env
+.env.*
+*.private.json
