@@ -4,18 +4,10 @@
   "version": "0.3.0",
   "description": "Install and update approved Kiro Crew apps from ordered registries using your own Git access. Proof of concept; review prerequisites before deployment.",
   "author": "Kiro Crew Contributors",
-  "tags": [
-    "registry",
-    "install",
-    "internal",
-    "apps"
-  ],
+  "tags": ["registry", "install", "internal", "apps"],
   "iconPath": "ui/icon.svg",
   "permissions": {
-    "api": [
-      "/api/apps/registry-management",
-      "/api/apps/registry-management/*"
-    ],
+    "api": ["/api/apps/registry-management", "/api/apps/registry-management/*"],
     "mcpTools": [],
     "network": false,
     "storage": true,

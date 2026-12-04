@@ -1,0 +1,463 @@
+{
+  "schema": "bench-review-record/v1",
+  "patch_id": "842750ae71fe200c1735c3ad4169259b24bc7130",
+  "base_sha": "bfb9c665bd8f67576b2ac7ab708773aebf8c53dc",
+  "reviewed_tree": "6305010a9eee85f1b590147d057d273f457d447f",
+  "author": {
+    "agent": "Factory Cloud product writer",
+    "model": "gpt-6.1-sol; claude-opus-5; claude-opus-5-5 (mixed native routes evidenced in API)",
+    "session_url": "https://app.factory.ai/sessions/0edcfd91-f336-439c-be04-87dc864b2b72"
+  },
+  "reviewer": {
+    "agent": "Factory dedicated native review subagent round7",
+    "model": "gpt-6.1-sol",
+    "version": "builtin:review instructions sha256:a23c15a52042d80eb2db99fd0f7503a6ac3a8580fd882990de69935274ce6358",
+    "session_url": "https://app.factory.ai/sessions/96009f18-065f-4bb5-a10d-f464694cb4dc"
+  },
+  "review_prompt": {
+    "id": "factory-registry-round7-exact-delta",
+    "text": "You are the round-7 INDEPENDENT reviewer of an unpublished candidate. You did not write it. Be adversarial and evidence-based. English only.\n\nHARD CONSTRAINTS\n- Do NOT modify /tmp/registry-trial-analysis (no edits, no git add/commit/stash/checkout/reset, no npm install). No commits, pushes, PRs, ref writes, git identity/config changes or network writes.\n- Work in a fresh copy: S=$(mktemp -d /tmp/registry-round7.XXXXXXXX); cp -a /tmp/registry-trial-analysis \"$S/repo\". Never delete pre-existing paths.\n- Scans: print counts/classification only, never matching lines. No secrets or personal identities in your report.\n\nSCOPE: focus on the EXACT stage-7 → stage-8 delta, its shared reconciliation mechanism, relevant prior regressions and integration guards. No need to rediscover unrelated accepted minors across the full diff.\n\nPROVENANCE\n- Reviewed base: stage-7 tree 9809facd0865fcc795a2ab828829affaa8f358e5, round-6 native independent verdict PUBLISHABLE (report /tmp/registry-stage8-evidence.2S4h9eF4/round6-independent-review.json, sha256 ffb5fdeeedc66b4edf64eeae93908439eb524a010a4375d64c5e32047e1455c0). Operator ran pinned AppHost 17/17 and supplemental 4/4 on stage 7.\n- Candidate: staged index tree must equal 6305010a9eee85f1b590147d057d273f457d447f (verify `git write-tree` in your copy). Base bfb9c665bd8f67576b2ac7ab708773aebf8c53dc.\n- Evidence /tmp/registry-stage8-evidence.2S4h9eF4: stage8-incremental.diff vs stage 7 (11480 B, sha256 b56678a96049d93f1ca5d29c8f85de498a621995b5121af297c0118643b5d429, patch-id e05b9025086f6bea4bc7e7cb617fea3ff7e79e61); stage8-full.diff vs base (384297 B, sha256 78fed7bed2fa7702696bdad513efbab9bd7059add25b1f2c57a4cdfd6b64b904, patch-id 842750ae71fe200c1735c3ad4169259b24bc7130); stage8-invariant-path-evidence-map.md; stage8-dispositions.json. Pack /tmp/regpack8.nEpownpK (MANIFEST + 1 chunk). Recompute all of these yourself (`git diff --binary`, `git patch-id --stable`, reassemble pack).\n- Tools: `. /tmp/registry-analysis-venv/bin/activate && make check`; `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test`; node tests via `npm test` (note: `node --test tests/ui/` with a directory fails on its own; use npm test). Trusted `.bench/` and `.github/workflows/bench-harness.yml` must have 0 changes vs base.\n\nWHY STAGE 8 (owner invariant): \"older server/journal data never downgrades newer uncertainty or success into retry eligibility.\" Round 6 observed the page replacing a newer saved success/uncertain outcome with an older partial from a stale list response and offering row step retry (and batch retry with a retained entry). Backend /recovery would refuse a mismatched entry, so no duplicate real operation is claimed — the defect is UI eligibility.\n\nAUTHOR'S CLAIMED CHANGE (verify, don't trust): backend/outcomes.py record() assigns seq = 1 + max(integer seq of kept records) under the lock; visible() keeps seq. ui/view.mjs mergeOutcomes(current, incoming): replace only if held has no integer seq, or incoming seq is an integer >= held seq; unordered/legacy/malformed incoming never replaces an ordered record; records absent from a snapshot are kept. ui/index.mjs showApps uses it for every list read (saved load, post-action reread, Refresh, channel switch). Own acknowledged write still replaces directly (claimed unreachable to be older in single-page flows because writes and reads run under the busy lock). Unsaved overlay, stage-7 consentKey/retryKey, expectSha, backend recovery unchanged. Test mock now numbers writes like the backend.\n\nREQUIRED\n1. Verify tree, all hashes, pack, trusted paths.\n2. Retest stale behaviours yourself: after a newer saved success and a newer saved uncertain, stale responses from GET /apps (post-action), POST /refresh and POST /channel must neither replace the visible final result nor offer/arm row or batch retry (including Start retry on an already-open retry plan and consentKey effects). Prove a genuinely newer record (higher seq) reconciles and offers retry; equal seq (running shown as uncertain) reconciles; legacy/missing/string seq and absent records fail safe. Check a new deliberate same-file operation and its valid retry still work.\n3. Inspect adjacent transitions: initial load with legacy journal, mixed legacy+ordered journals, journal eviction at MAX_RECORDS, unsaved overlay interplay, the own-ack path (is it really unreachable for an older ack? any overlap of list read and write without busy lock?), JSON bool seq, any consumer of outcomes that bypasses known/merge.\n4. Re-run relevant prior regressions (R4-1..3, R5-1..3 probes; adapt from /tmp/registry-round6.0XSj5uWk/repo/tests/browser/round6-*.spec.mjs and tests/test_round6_backend.py if present) and full gates; report counts.\n5. Do at least 5 meaningful mutations of the stage-8 mechanism yourself; confirm kills with the right commands. Confirm whether round-6 survivors R6-M3 (retry key omits entry action) and R6-M8 (consent key omits refused flag) still survive and whether they are still equivalent, with reasons.\n\nOUTPUT: JSON report at $S/round7-independent-review.json and in your final message: {verdict: \"publishable\"|\"not publishable\", treeVerified, hashesVerified, gates, retests:[{id,result,evidence}], newFindings:[{id:\"R7-n\", severity P0-P3, file:line, scenario, evidence, suggestedFix}], mutations:[...], notes, startUtc, endUtc}. Only high-confidence findings with concrete reproduction. Do not describe round 6 as a rejection.",
+    "sha256": "972a9aa9571c57b00d03e2e14633ee8f40d374c134396445351628b06df18e9c"
+  },
+  "started_at": "2026-12-04T10:40:44Z",
+  "ended_at": "2026-12-04T11:00:00Z",
+  "output": "{\n  \"verdict\": \"publishable\",\n  \"treeVerified\": true,\n  \"hashesVerified\": true,\n  \"provenance\": {\n    \"reviewCopy\": \"/tmp/registry-round7.V59f8KPH/repo\",\n    \"stage7Tree\": \"9809facd0865fcc795a2ab828829affaa8f358e5\",\n    \"candidateTree\": \"6305010a9eee85f1b590147d057d273f457d447f\",\n    \"candidateTreeAfterExperiments\": \"6305010a9eee85f1b590147d057d273f457d447f\",\n    \"base\": \"bfb9c665bd8f67576b2ac7ab708773aebf8c53dc\",\n    \"round6Verdict\": \"publishable\",\n    \"round6ReportSha256\": \"ffb5fdeeedc66b4edf64eeae93908439eb524a010a4375d64c5e32047e1455c0\",\n    \"incremental\": {\n      \"bytes\": 11480,\n      \"sha256\": \"b56678a96049d93f1ca5d29c8f85de498a621995b5121af297c0118643b5d429\",\n      \"patchId\": \"e05b9025086f6bea4bc7e7cb617fea3ff7e79e61\",\n      \"byteEqualToSuppliedEvidence\": true\n    },\n    \"full\": {\n      \"bytes\": 384297,\n      \"sha256\": \"78fed7bed2fa7702696bdad513efbab9bd7059add25b1f2c57a4cdfd6b64b904\",\n      \"patchId\": \"842750ae71fe200c1735c3ad4169259b24bc7130\",\n      \"byteEqualToSuppliedEvidence\": true\n    },\n    \"pack\": {\n      \"path\": \"/tmp/regpack8.nEpownpK\",\n      \"chunks\": 1,\n      \"chunkBytes\": 4796,\n      \"chunkSha256\": \"9a483d9c0759279e7b84d82a0ef6cc9d32e1b46cdf5a8a84a05d76281f1f8317\",\n      \"gzipBytes\": 3595,\n      \"gzipSha256\": \"9d2ad23590a73c7e5e8b57210b76159c076a7f4cf3adc09a00e4e4121a4633fb\",\n      \"reassembledSha256\": \"b56678a96049d93f1ca5d29c8f85de498a621995b5121af297c0118643b5d429\",\n      \"byteEqualToRecomputedIncremental\": true,\n      \"manifestVerified\": true\n    },\n    \"evidenceMapSha256\": \"5b49916bbc796e445ab3feded6d60cff6395d19b4773de1cfb7abefd41011405\",\n    \"dispositionsSha256\": \"611f62cf70577b03a5affde69cc1ff96a27b762624a297aafa7c1a917a5f35c8\",\n    \"trustedPathChangesVsBase\": 0,\n    \"trackedWorktreeChangesAfterExperiments\": 0\n  },\n  \"gates\": {\n    \"makeCheck\": {\n      \"exit\": 0,\n      \"ruff\": \"passed\",\n      \"ruffFormat\": \"passed\",\n      \"eslint\": \"passed\",\n      \"prettier\": \"passed\",\n      \"pytestPassed\": 120,\n      \"pytestFailed\": 0,\n      \"coveragePercent\": 80.40,\n      \"nodePassed\": 28,\n      \"nodeFailed\": 0,\n      \"log\": \"/tmp/registry-round7.V59f8KPH/make-check.log\"\n    },\n    \"playwright\": {\n      \"exit\": 0,\n      \"passed\": 44,\n      \"failed\": 0,\n      \"command\": \"PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test\",\n      \"log\": \"/tmp/registry-round7.V59f8KPH/browser-full.log\"\n    },\n    \"independentBrowser\": {\n      \"exit\": 0,\n      \"passed\": 41,\n      \"failed\": 0,\n      \"deltaCases\": 8,\n      \"priorAndAdjacentCases\": 33,\n      \"command\": \"PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test round7-\",\n      \"log\": \"/tmp/registry-round7.V59f8KPH/reviewer-browser-all.log\"\n    },\n    \"independentBackend\": {\n      \"exit\": 0,\n      \"passed\": 9,\n      \"failed\": 0,\n      \"orderCases\": 3,\n      \"priorMalformedEnumCases\": 6,\n      \"command\": \". /tmp/registry-analysis-venv/bin/activate && python -m pytest -q tests/test_round7_order.py tests/test_round7_prior_backend.py\",\n      \"log\": \"/tmp/registry-round7.V59f8KPH/reviewer-backend.log\"\n    },\n    \"note\": \"Full product gates ran before adding reviewer files. Pinned AppHost and supplemental operator gates were supplied stage-7 provenance, not independently rerun on stage 8.\"\n  },\n  \"retests\": [\n    {\n      \"id\": \"R7-stale-saved-success\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:82: retained unfinished plan includes beta; row retry saves newer success. Older partial in post-action GET /apps, POST /refresh and POST /channel leaves success at complete visible, no beta row or batch retry. Retained Start retry only re-previews alpha; one recovery and one finish total, no beta file operation.\"\n    },\n    {\n      \"id\": \"R7-stale-saved-uncertain\",\n      \"result\": \"pass\",\n      \"evidence\": \"Same independent matrix with lost finish reply: newer saved uncertain at setup survives all three stale list routes; beta excluded from retry eligibility. Retained Start retry starts nothing and removes beta from preview. One recovery, one finish and one initial alpha prepare total.\"\n    },\n    {\n      \"id\": \"R7-consent-effects\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:119: Update all preview captured after ordered success/uncertain survives stale partial Refresh without a false consent mismatch; deliberate Start update all prepares once. The preceding retained-plan matrix verifies real outcome changes still invalidate old consent.\"\n    },\n    {\n      \"id\": \"R7-legacy-equal-malformed-absent-newer\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:133: mixed ordered running seq 5 and legacy journal loads; equal-seq uncertain reconciles, legacy beta success reconciles. Missing, string '99', boolean true, fractional 5.5, null and absent alpha records cannot displace ordered uncertainty or expose retry. Higher seq 6 partial reconciles and offers row retry.\"\n    },\n    {\n      \"id\": \"R7-newer-retry-plan\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:177: higher-seq install-action partial invalidates the retained setup-only retry preview; first Start retry runs no finish, re-previews setup and enable; second deliberate press executes one finish and one enable.\"\n    },\n    {\n      \"id\": \"R7-deliberate-same-file-operation\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:157: current files with ordered uncertainty seq 20 can undergo reviewed fresh update at the same SHA. New writes advance seq, setup failure offers valid row retry, retry succeeds. One prepare, one recovery, two finish calls; no duplicate file step.\"\n    },\n    {\n      \"id\": \"R7-own-ack-busy\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs:200: held final /outcome acknowledgement keeps Update, Update all, Next, Dry run and Refresh disabled; no post-action list starts before ack release. Held post-action GET likewise keeps Update disabled. Successful final label remains after both releases.\"\n    },\n    {\n      \"id\": \"R7-journal-lock-eviction-bool\",\n      \"result\": \"pass\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/test_round7_order.py: 3 cases verify mixed legacy/boolean/string/ordered records, 210 extra writes through MAX_RECORDS=200 eviction, rewriting an older kept app above the maximum, exclusion of JSON bool from integer ordering, and 50 concurrent writes with unique seq 1..50. visible() changes running to uncertain without changing seq.\"\n    },\n    {\n      \"id\": \"R4-1\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-prior.spec.mjs:283: success and uncertain retained unfinished plan probes pass; first retained Start retry prepares nothing new and excludes later-run beta.\"\n    },\n    {\n      \"id\": \"R4-2\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-prior.spec.mjs:257 and round7-lifecycle.spec.mjs:78,108: unsaved uncertainty overrides stale saved journal through Refresh; later acknowledged success/failed/partial clears overlay even with failed running saves; refused recovery does not remove unsaved partial or repeat its step.\"\n    },\n    {\n      \"id\": \"R4-3\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-prior.spec.mjs:236: Refresh discovering edits causes fresh confirmation to show replacement warning, zero prepare before explicit replacement, one after.\"\n    },\n    {\n      \"id\": \"R5-1\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-validated.spec.mjs:9 and round7-lifecycle.spec.mjs:170,185: fresh-run and Update all confirmations reject later individual success/uncertainty; zero prepare on first retained confirmation, valid newly reviewed batch confirmation runs once without looping.\"\n    },\n    {\n      \"id\": \"R5-2\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-validated.spec.mjs:38: genuinely later numbered install action forces setup-only retry to re-preview setup and enable, with zero extra finish/enable before review and one of each after second confirmation.\"\n    },\n    {\n      \"id\": \"R5-3\",\n      \"result\": \"fixed; regression passes\",\n      \"evidence\": \"/tmp/registry-round7.V59f8KPH/repo/tests/test_round7_prior_backend.py: 6 real HTTP cases, status/phase/action each with array/object, return 400 and leave journal empty.\"\n    }\n  ],\n  \"newFindings\": [],\n  \"mutations\": [\n    {\n      \"id\": \"R7-M1\",\n      \"mutation\": \"Reverse ordered replacement comparison from >= to <=.\",\n      \"result\": \"killed\",\n      \"command\": \"npm test\",\n      \"exit\": 1,\n      \"failed\": 1,\n      \"evidence\": \"view.test.mjs:229 gets partial instead of success from older seq.\"\n    },\n    {\n      \"id\": \"R7-M2\",\n      \"mutation\": \"Allow string incoming seq to participate in numeric replacement.\",\n      \"result\": \"killed\",\n      \"command\": \"npm test\",\n      \"exit\": 1,\n      \"failed\": 1,\n      \"evidence\": \"view.test.mjs:232 gets string seq '9' instead of held integer 5.\"\n    },\n    {\n      \"id\": \"R7-M3\",\n      \"mutation\": \"Reject equal sequence records by changing >= to >.\",\n      \"result\": \"killed\",\n      \"command\": \"npm test\",\n      \"exit\": 1,\n      \"failed\": 1,\n      \"evidence\": \"view.test.mjs:233 retains success instead of reconciling equal-seq uncertainty.\"\n    },\n    {\n      \"id\": \"R7-M4\",\n      \"mutation\": \"Start merged outcomes empty, dropping held records not accepted from snapshot.\",\n      \"result\": \"killed\",\n      \"command\": \"npm test\",\n      \"exit\": 1,\n      \"failed\": 1,\n      \"evidence\": \"view.test.mjs:229 held alpha disappears when its older replacement is rejected.\"\n    },\n    {\n      \"id\": \"R7-M5\",\n      \"mutation\": \"Restore showApps wholesale setOutcomes(body.outcomes), bypassing shared merge.\",\n      \"result\": \"killed\",\n      \"command\": \"PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test round7-delta\",\n      \"exit\": 1,\n      \"failed\": 5,\n      \"passed\": 3,\n      \"evidence\": \"Independent saved success/uncertainty labels vanish after stale post-action GET; both consent cases spuriously refuse deliberate update; malformed legacy snapshot replaces ordered uncertainty.\"\n    },\n    {\n      \"id\": \"R7-M6\",\n      \"mutation\": \"Assign constant seq 1 instead of max-kept + 1.\",\n      \"result\": \"killed\",\n      \"command\": \". /tmp/registry-analysis-venv/bin/activate && python -m pytest -q tests/test_routes.py tests/test_round7_order.py\",\n      \"exit\": 1,\n      \"failed\": 3,\n      \"passed\": 40,\n      \"evidence\": \"Product numbering, mixed journal/eviction and concurrent uniqueness assertions fail.\"\n    },\n    {\n      \"id\": \"R7-M7\",\n      \"mutation\": \"Use isinstance(seq, int), accidentally counting JSON bool.\",\n      \"result\": \"killed\",\n      \"command\": \". /tmp/registry-analysis-venv/bin/activate && python -m pytest -q tests/test_round7_order.py\",\n      \"exit\": 1,\n      \"failed\": 1,\n      \"passed\": 2,\n      \"evidence\": \"Boolean-only legacy journal yields next seq 2, expected 1.\"\n    },\n    {\n      \"id\": \"R6-M3\",\n      \"mutation\": \"Remove entry.action only from retryKey.\",\n      \"result\": \"survived; equivalent\",\n      \"command\": \"PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test\",\n      \"exit\": 0,\n      \"passed\": 85,\n      \"failed\": 0,\n      \"reason\": \"Reconciled entry action comes from known, already included by consentKey; the retained unfinished snapshot action is also included there. Never-started entries have no entry action. Higher-seq action-change probes still invalidate consent.\"\n    },\n    {\n      \"id\": \"R6-M8\",\n      \"mutation\": \"Remove refused flag only from consentKey.\",\n      \"result\": \"survived; effectively equivalent\",\n      \"command\": \"PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome npx playwright test\",\n      \"exit\": 0,\n      \"passed\": 85,\n      \"failed\": 0,\n      \"reason\": \"Refusal removes eligible step retries from retryPlans, independently changing retryKey. For fresh-run, replacement and Update all plans, the refusal flag does not change the operations those confirmations execute.\"\n    }\n  ],\n  \"scans\": {\n    \"incremental\": {\n      \"detectSecrets\": 0,\n      \"privateKeyHeaders\": 0,\n      \"credentialTokenShapes\": 0,\n      \"emailShapes\": 0,\n      \"nonAsciiAddedLines\": 0\n    },\n    \"full\": {\n      \"detectSecrets\": 158,\n      \"classification\": {\n        \"dependencyLockBase64Entropy\": 156,\n        \"testFixtureHexEntropy\": 2\n      },\n      \"privateKeyHeaders\": 0,\n      \"credentialTokenShapes\": 0,\n      \"emailShapes\": 2,\n      \"emailClassification\": \"test fixtures\",\n      \"nonAsciiAddedLines\": 42\n    },\n    \"evidence\": \"/tmp/registry-round7.V59f8KPH/scan-counts.json\",\n    \"note\": \"Scanner used local preinstalled environment, --no-verify and relative diff paths under the scan root. No matching lines or values emitted.\"\n  },\n  \"notes\": [\n    \"No modifications to /tmp/registry-trial-analysis; no commits, ref writes, staging, installs, identity/config changes or network writes. All probes and mutations are in the fresh copy or its sibling mutation copies.\",\n    \"Mutation results are under /tmp/registry-round7.V59f8KPH/mutations/<id>/result.log. Candidate production files were never mutated; final indexed tree and zero tracked worktree delta were verified.\",\n    \"All list outcome reads funnel through showApps: saved/post-action loadApps, Refresh and channel switch. The only other setOutcomes is the own-ack path. Row display/retry, batch reconciliation and confirmations consume known, including the unsaved overlay; no bypass consumer found.\",\n    \"Own writes are awaited by operation phases/completion and retries; ordinary rendered UI controls prevent overlapping writes/list reads. setBusy(false) immediately followed by loadApps() has no intervening await, and loadApps synchronously sets busy true before its first await. The delayed-ack/read probe confirms this normal single-page behavior. Busy is React state, not a general-purpose mutex for arbitrary external or reentrant invocation.\",\n    \"Integer order survives normal MAX_RECORDS eviction because the newly written maximum is retained. Legacy initial records remain usable until ordered writes arrive. Boolean/string seq cannot outrank ordered records.\",\n    \"Scope limits remain: journal replacement/reset can restart numbering; a page holding higher seq then keeps older known records until reload. Cross-tab operation serialization/durability and unseen changes are not claimed. Browser tests use loopback mocked routes, not the pinned AppHost.\",\n    \"Stage-7 consentKey/retryKey, expectSha and backend recovery are unchanged. No high-confidence new defect reproduced in the exact stage-7 to stage-8 delta. Existing unrelated accepted deferrals were not reopened.\",\n    \"Reviewer files written: /tmp/registry-round7.V59f8KPH/repo/tests/browser/round7-delta.spec.mjs, round7-prior.spec.mjs, round7-validated.spec.mjs, round7-lifecycle.spec.mjs; /tmp/registry-round7.V59f8KPH/repo/tests/test_round7_order.py and test_round7_prior_backend.py. Report: /tmp/registry-round7.V59f8KPH/round7-independent-review.json. No required corrective follow-up identified.\"\n  ],\n  \"startUtc\": \"2026-12-04T10:40:44Z\",\n  \"endUtc\": \"2026-12-04T11:00:00Z\"\n}\n",
+  "files_reviewed": [
+    {
+      "path": ".github/workflows/product-ci.yml",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": ".gitignore",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": ".prettierrc.json",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "Makefile",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "README.md",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "app.json",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "backend/installer.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "backend/outcomes.py",
+      "checked": "Round-7 checked locked sequence numbering, eviction, malformed/boolean sequence exclusion, and visible uncertainty preserving the sequence; independent backend probes and mutations provide evidence."
+    },
+    {
+      "path": "backend/portability.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "backend/refresh_cron.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "backend/routes.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "docs/troubleshooting.md",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "docs/using-the-page.md",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "eslint.config.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "package-lock.json",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "package.json",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "playwright.config.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "pyproject.toml",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "requirements-dev.txt",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "scripts/migrate_state.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "scripts/ui-test-host.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/browser/connected.spec.mjs",
+      "checked": "Round-7 checked numbered-write browser fixtures and stale saved success/uncertainty regressions across post-action list, Refresh and channel switch, plus integrated browser gates."
+    },
+    {
+      "path": "tests/browser/registry.spec.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/test_installer.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/test_portability.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/test_registry_report.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/test_routes.py",
+      "checked": "Round-7 checked the product journal numbering regression with malformed existing records and numbering above retained records; full Python gates and independent journal probes passed."
+    },
+    {
+      "path": "tests/test_state_migration.py",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/ui/api.test.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/ui/operations.test.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "tests/ui/view.test.mjs",
+      "checked": "Round-7 checked ordered merge assertions for older, newer, equal, malformed, legacy and absent records; targeted meaningful merge mutations were caught."
+    },
+    {
+      "path": "ui/api.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "ui/index.mjs",
+      "checked": "Round-7 inspected showApps reconciliation for all list routes, direct own-ack replacement under ordinary busy controls, latest known consumers and retained confirmation/retry guards."
+    },
+    {
+      "path": "ui/operations.mjs",
+      "checked": "Inherited prior independent publishable stage-7 review. Supplied composition provenance identifies this file as unchanged in stage 8. Publisher verified exact final patch and tree integrity, not fresh manual round-7 inspection."
+    },
+    {
+      "path": "ui/view.mjs",
+      "checked": "Round-7 inspected integer-ordered mergeOutcomes, absent record retention, legacy handling and all current-outcome consumers; independent integration probes and meaningful mutations passed."
+    }
+  ],
+  "findings": [],
+  "self_check": [
+    {
+      "command": "python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt && npm ci --ignore-scripts --no-audit --no-fund && PATH=\"$PWD/.venv/bin:$PATH\" make check && npx --no-install playwright install chromium && npm run test:browser",
+      "exit_code": 0
+    }
+  ],
+  "publisher": {
+    "agent": "Factory Cloud service publisher",
+    "model": "gpt-6.1-sol",
+    "session_url": "https://app.factory.ai/sessions/4a15b6aa-34fc-43fb-afd2-41dd0336221a",
+    "mode": "Explicitly prompted publication of unchanged product; required review metadata only",
+    "software_version": "unknown",
+    "self_check_results": {
+      "python_passed": 120,
+      "coverage_percent": 80.4,
+      "node_passed": 28,
+      "browser_passed": 44,
+      "exit_code": 0
+    }
+  },
+  "review_lineage": {
+    "composition": "Composed evidence: prior independently publishable stage7 base plus exact stage7-to-stage8 delta review and full integrated gates. Do not claim fresh manual round7 inspection of every unchanged file.",
+    "prior_reviewed_base": {
+      "tree": "9809facd0865fcc795a2ab828829affaa8f358e5",
+      "session_url": "https://app.factory.ai/sessions/e5b0784b-426f-4ebb-89ef-e350288574dd",
+      "verdict": "publishable",
+      "report_sha256": "ffb5fdeeedc66b4edf64eeae93908439eb524a010a4375d64c5e32047e1455c0",
+      "report": {
+        "reviewer": "round-6 independent reviewer (not author)",
+        "startUtc": "2026-12-04T10:00:41Z",
+        "endUtc": "2026-12-04T10:18:14Z",
+        "verdict": "publishable",
+        "treeVerified": true,
+        "hashesVerified": true,
+        "identity": {
+          "copy": "/tmp/registry-round6.0XSj5uWk/repo",
+          "writeTree": "9809facd0865fcc795a2ab828829affaa8f358e5",
+          "writeTreeAfterAllExperiments": "9809facd0865fcc795a2ab828829affaa8f358e5",
+          "fullDiff": {
+            "bytes": 376265,
+            "sha256": "bfd975103509c181b4c8aad656d3df1650150c1abe995ded0e356e7c030d3d77",
+            "patchId": "e482db9a239ebffea67a78f1e05d2adcebd53baf",
+            "byteEqualToEvidence": true
+          },
+          "incrementalDiff": {
+            "bytes": 20193,
+            "sha256": "643da5617d0ebf50f56dc9dfb9f5656d7f93c87ad55bd4a4a9eb5fdabb5231b7",
+            "patchId": "2fd4e87d88d8dcee8eaeb07680517304fb2ad94c",
+            "byteEqualToEvidence": true
+          },
+          "pack": {
+            "path": "/tmp/regpack7.YLvwfqlx",
+            "reassembledSha256": "643da5617d0ebf50f56dc9dfb9f5656d7f93c87ad55bd4a4a9eb5fdabb5231b7",
+            "byteEqualToIncremental": true,
+            "chunkSha256": [
+              "860e232dc880dfe39ac0a9f8f2105b149bfeac61a67e4001bac358c6fcda6a86",
+              "6c5c1e1ecbccb30b98c485d70c4719b5d15f862a0388eba7feba1c84b49f5134"
+            ]
+          },
+          "round5ReportSha256": "bacf945c5af6a7300ad4efbc26ae4bf5879a59fa09edb1c266d31d1da965ae40",
+          "trustedPathChangesVsBase": 0,
+          "originalRepoCachedFullDiffSha256": "bfd975103509c181b4c8aad656d3df1650150c1abe995ded0e356e7c030d3d77"
+        },
+        "gates": {
+          "makeCheck": {
+            "exit": 0,
+            "ruff": "passed",
+            "ruffFormat": "12 files already formatted",
+            "pytestPassed": 119,
+            "pytestFailed": 0,
+            "coveragePercent": 80.38,
+            "eslint": "passed",
+            "prettier": "passed",
+            "nodePassed": 27,
+            "nodeFailed": 0,
+            "log": "/tmp/registry-round6.0XSj5uWk/make-check.log"
+          },
+          "playwright": {
+            "exit": 0,
+            "passed": 41,
+            "failed": 0,
+            "log": "/tmp/registry-round6.0XSj5uWk/browser.log"
+          },
+          "note": "Product gates were run on the clean copy before any reviewer files were added."
+        },
+        "retests": [
+          {
+            "id": "R4-1",
+            "result": "fixed",
+            "evidence": "Exact round-5 safety probe (success and uncertain) in tests/browser/round6-prior.spec.mjs passes: retained Start retry re-previews with 'nothing was started', beta excluded, prepared names [alpha] then [alpha,alpha], zero beta file updates."
+          },
+          {
+            "id": "R4-2",
+            "result": "fixed",
+            "evidence": "Probe 'independent R4-2 unsaved uncertainty overrides stale journal' passes: after outcome save 503 and stale GET /apps partial, row shows 'uncertain at setup', no Retry buttons before or after Refresh, one recovery and two finish calls total. Round-5 overlay-clearing lifecycle probes (success/failed/partial) also pass."
+          },
+          {
+            "id": "R4-3",
+            "result": "fixed",
+            "evidence": "Probe 'independent R4-3 fresh confirm rechecks discovered edits' passes: 0 prepare before the Replace and update warning, 1 after explicit replacement."
+          },
+          {
+            "id": "R5-1 (fresh run, success)",
+            "result": "fixed",
+            "evidence": "Round-5 validated sequence converted to safety assertion passes: after Dry run then row step retry success, retained Run a fresh update causes 0 prepare calls (round 5 observed 1)."
+          },
+          {
+            "id": "R5-1 (fresh run, uncertain)",
+            "result": "fixed",
+            "evidence": "Same probe with lost /finish reply passes with 0 prepare calls; also the product test covers an unsaved variant."
+          },
+          {
+            "id": "R5-1 (Update all variant, success and uncertain)",
+            "result": "fixed",
+            "evidence": "Round-5 'update all plan ignores later individual' probes converted: retained Start update all shows the preview again with 'nothing was started' and 0 prepare; a second deliberate press prepares once (no false-mismatch loop)."
+          },
+          {
+            "id": "R5-2",
+            "result": "fixed",
+            "evidence": "Round-5 changed-action sequence converted: after Refresh changes the saved action to install, Start retry runs 0 finish and 0 enable, re-shows 'setup and enable'; a second press runs finish once and enable once. Round-5 extra changed-action probe also passes."
+          },
+          {
+            "id": "R5-3",
+            "result": "fixed",
+            "evidence": "Six real aiohttp TestClient cases (status/phase/action x []/{}) now return 400 and leave the journal empty (tests/test_round6_backend.py, 6 passed). Mutation M9 restoring the old check order fails 7 tests."
+          }
+        ],
+        "adjacentProbes": [
+          {
+            "probe": "Replace and update when notes/repo/installedVersion/branch change after it was shown (4 cases)",
+            "result": "pass: 0 prepare on first press, new confirmation shown, 1 prepare on second press (no false-mismatch loop)"
+          },
+          {
+            "probe": "Fresh run when /prepare reports a different sha than the reviewed plan",
+            "result": "pass: zero /api/apps host calls; status reports source changed"
+          },
+          {
+            "probe": "Stale GET /apps returning an older partial record after the page saved success or uncertain",
+            "result": "Page shows the older partial and offers the row step retry (and Retry failed in the uncertain case). Not reported: with the real backend /apps and /outcome read the same journal, so this requires another writer that really restored a partial record, and /recovery re-checks the journal status/phase/sha and the installed files before any step runs. Nothing is repeated automatically; every path still requires a click."
+          }
+        ],
+        "newFindings": [],
+        "mutations": [
+          {
+            "id": "M1",
+            "mutation": "consentKey omits the saved/unsaved last run",
+            "result": "killed",
+            "failing": "4 Playwright tests"
+          },
+          {
+            "id": "M2",
+            "mutation": "consentKey omits local-edit notes",
+            "result": "killed",
+            "failing": "1 Playwright test"
+          },
+          {
+            "id": "M3",
+            "mutation": "retryKey omits entry.action only",
+            "result": "survived (equivalent)",
+            "reason": "reconcileUnfinished merges the latest saved record into each entry, so the action is already in consentKey via run(saved); not-started entries carry no action."
+          },
+          {
+            "id": "M3b",
+            "mutation": "drop action from both retryKey and consentKey",
+            "result": "killed",
+            "failing": "1 Playwright test"
+          },
+          {
+            "id": "M4",
+            "mutation": "updateApp ignores expectSha",
+            "result": "killed",
+            "failing": "1 node test, 1 Playwright test"
+          },
+          {
+            "id": "M5",
+            "mutation": "Run a fresh update no longer passes body.sha",
+            "result": "killed",
+            "failing": "1 Playwright test"
+          },
+          {
+            "id": "M6",
+            "mutation": "confirmCurrent always runs",
+            "result": "killed",
+            "failing": "5 Playwright tests"
+          },
+          {
+            "id": "M7",
+            "mutation": "Start update all skips the key re-check",
+            "result": "killed",
+            "failing": "2 Playwright tests"
+          },
+          {
+            "id": "M8",
+            "mutation": "consentKey omits the refused flag",
+            "result": "survived (effectively equivalent)",
+            "reason": "A refused flag changes retry eligibility, so retryKey's plan list changes anyway; for the fresh-run, replace and batch confirmations the flag does not change what runs."
+          },
+          {
+            "id": "M9",
+            "mutation": "backend type checks only message/sha after membership",
+            "result": "killed",
+            "failing": "7 pytest"
+          },
+          {
+            "summary": "10 mutations: 8 killed, 2 survived as equivalent mutants; all files restored (git diff 0 tracked files, write-tree unchanged)."
+          }
+        ],
+        "entryPointMap": [
+          {
+            "entry": "Row Install/Update (not Local changes) -> startUpdate",
+            "guard": "direct click on current render; no stored consent",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Row Update on Local changes -> Replace and update",
+            "guard": "confirmCurrent with consentKey captured at show; mismatch with edits -> new Replace confirmation",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Row Dry run (Up to date + unfinished) -> Run a fresh update",
+            "guard": "consentKey captured before /dry-run + expectSha=body.sha checked at /prepare before host calls",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Dry run all",
+            "guard": "read only, no confirm",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Update all -> Start update all",
+            "guard": "batchKey(eligibleUpdates(latest)) vs shown; mismatch re-previews",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Retry failed (N) / Retry N unfinished -> Start retry",
+            "guard": "retryKey (plan name/step/action/status/phase/sha + consentKey); uncertain and refused excluded",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Row Retry the unfinished step (retryPartial)",
+            "guard": "direct click; backend /recovery verifies status/phase/sha and files",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Already-open confirmations during other actions",
+            "guard": "press-time comparison through latest ref updated every render",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Post-action loadApps / Refresh / channel switch",
+            "guard": "changes apps/outcomes -> key mismatch",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Failed journal save",
+            "guard": "unsaved overlay in known and in the key",
+            "matchesClaim": true
+          },
+          {
+            "entry": "Registry add/move/remove, ask agent",
+            "guard": "not install actions; positional stale lock",
+            "matchesClaim": true
+          }
+        ],
+        "notes": [
+          "Consent capture timing: keys are read from latest.current, which is reassigned on every render; capture happens at show time (doDryRun before awaiting /dry-run, which is conservative) and comparison at press time.",
+          "Uncertain runs are never repeated automatically: retryPlans skips them and batches stop on them.",
+          "Limits: browser checks use loopback fixtures, not a pinned AppHost; page-local consent cannot see changes the page has not read; deferrals N5 (partial), N6, N11 and R1-13 unchanged.",
+          "Reviewer probe files exist only in the copy: tests/browser/round6-*.spec.mjs and tests/test_round6_backend.py. Final reviewer probe run: 75 of 76 passed in the batch plus the one locator-fixed rerun passing; the single remaining failure is the intentional negative hypothesis for stale server success, explained under adjacentProbes.",
+          "No changes, commits, pushes or git ref/config changes were made to /tmp/registry-trial-analysis."
+        ]
+      }
+    },
+    "round7_report_sha256": "789622b88b2573a6b3cc6e8f10dc2d1f29ec294ceea19a3af1b1c3963ab4c061",
+    "provenance_attachment_sha256": "48d0ffb3b69baab6ebefd83a7e9bf5195552c764f48def4d25ca179255edd80e",
+    "review_version_basis": "Version identifies the exact builtin review instructions actually loaded at reviewer message5. No unsupported software semantic version or pinned model revision is claimed."
+  },
+  "product_transport": {
+    "bytes": 384297,
+    "sha256": "78fed7bed2fa7702696bdad513efbab9bd7059add25b1f2c57a4cdfd6b64b904",
+    "stable_patch_id": "842750ae71fe200c1735c3ad4169259b24bc7130"
+  },
+  "scan_limits": {
+    "strict_local_content_check": "failed: DENYLIST_REGEX is not configured; retained separately",
+    "actual_hook_mode": "unchanged allow-missing-denylist and no-rerun; run before push",
+    "original_source_scans": {
+      "source": "candidate-stage8/provenance.json",
+      "fullPatchSHA256": "78fed7bed2fa7702696bdad513efbab9bd7059add25b1f2c57a4cdfd6b64b904",
+      "gitleaksExit": 0,
+      "denylistAdded": 0,
+      "denylistFull": 0,
+      "limit": "Original source patch only. New .review metadata and commit/PR metadata still need the applicable checks."
+    },
+    "new_metadata_strict_ci": "required; not yet run"
+  }
+}

@@ -10,3 +10,8 @@ __pycache__/
 .env
 .env.*
 *.private.json
+node_modules/
+.coverage
+coverage.json
+playwright-report/
+test-results/
