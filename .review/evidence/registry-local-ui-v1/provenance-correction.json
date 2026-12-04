@@ -1,0 +1,148 @@
+{
+  "schema": "registry-publication-provenance-correction/v1",
+  "comment_url": "https://github.com/haal-ai/kiro-crew-registry-management/pull/1#issuecomment-7414381595",
+  "author": {
+    "agent": "Factory Cloud product writer",
+    "model": "gpt-6.1-sol; claude-opus-5; claude-opus-5-5 (mixed native routes evidenced in API)",
+    "session_url": "https://app.factory.ai/sessions/0edcfd91-f336-439c-be04-87dc864b2b72",
+    "model_routes": [
+      {
+        "model": "gpt-6.1-sol"
+      },
+      {
+        "model": "claude-opus-5"
+      },
+      {
+        "model": "claude-opus-5-5"
+      }
+    ],
+    "effort": "medium/high across recorded events; no fixed model or per-route effort invented",
+    "route_source": "operator-verified native API events",
+    "session_started_at": "unknown: not exposed by supplied source",
+    "session_ended_at": "unknown: not exposed by supplied source"
+  },
+  "prior_reviewer": {
+    "session_url": "https://app.factory.ai/sessions/e5b0784b-426f-4ebb-89ef-e350288574dd",
+    "model_routes": [
+      {
+        "model": "gpt-6.1-sol",
+        "effort": "medium"
+      },
+      {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    ],
+    "review_started_at": "2026-12-04T10:00:41Z",
+    "review_ended_at": "2026-12-04T10:18:14Z",
+    "session_bounds": "unknown; review report interval is not a whole-session interval"
+  },
+  "round7_reviewer": {
+    "agent": "Factory dedicated native review subagent round7",
+    "model": "gpt-6.1-sol",
+    "version": "builtin:review instructions sha256:a23c15a52042d80eb2db99fd0f7503a6ac3a8580fd882990de69935274ce6358",
+    "session_url": "https://app.factory.ai/sessions/96009f18-065f-4bb5-a10d-f464694cb4dc",
+    "effort": "medium",
+    "route_source": "operator-verified native API events",
+    "review_started_at": "2026-12-04T10:40:44Z",
+    "review_ended_at": "2026-12-04T11:00:00Z"
+  },
+  "publisher": {
+    "session_url": "https://app.factory.ai/sessions/4a15b6aa-34fc-43fb-afd2-41dd0336221a",
+    "initial_run_started_at": "2026-12-04T13:50:40.412Z",
+    "preflight_ended_at": "2026-12-04T13:52:15.110Z",
+    "initial_times_source": "operator-verified API metadata",
+    "continued_same_session": true,
+    "session_end": "ongoing",
+    "native_event_first_timestamp": "2026-12-04T13:50:40.411Z",
+    "native_event_last_timestamp": "2026-12-04T14:31:22.111Z",
+    "native_settings": {
+      "model": "gpt-6.1-sol",
+      "reasoningEffort": "medium"
+    },
+    "observed_at": "2026-12-04T14:31:22.162150+00:00"
+  },
+  "human_interventions": [
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Approved protocol",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Approved analysis proposal and implementation",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Reaffirmed Cloud-only correction",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Approved compliant service publisher",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "sign-in",
+      "intervention": "Manually signed into the application using their own email code",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Explicitly approved the four-hour service-account key after existing-full-profile-scope disclosure",
+      "source": "explicit operator-provided human history"
+    },
+    {
+      "principal": "human",
+      "kind": "approval",
+      "intervention": "Decided the PR remains open and unmerged indefinitely",
+      "source": "explicit operator-provided human history"
+    }
+  ],
+  "ai_assistance": [
+    {
+      "principal": "AI coordinator",
+      "assistance": "Attachment transport and materialization guidance"
+    },
+    {
+      "principal": "AI coordinator",
+      "assistance": "Retrieval of genuine independent review provenance"
+    },
+    {
+      "principal": "AI coordinator",
+      "assistance": "Pointing to the unchanged trusted local scan invocation"
+    },
+    {
+      "principal": "AI coordinator",
+      "assistance": "Explicit resume message after the review comment"
+    }
+  ],
+  "permissions": {
+    "native_proceed_once_resolutions": "AI resolved within authorized scope; not counted as human actions",
+    "temporary_service_key": "Active only while work is ongoing; no revocation has occurred or is claimed",
+    "secrets_in_evidence": false
+  },
+  "feedback_trigger": {
+    "kind": "explicit AI operator message",
+    "automatic_feedback_trigger_observed": false,
+    "human_intervention": false,
+    "prior_comment_observation": "Coordinator observed idle with no pending elicitation; native automatic resumption was not observed."
+  },
+  "remaining_limits": {
+    "published_head_original17": "pending",
+    "published_head_supplemental4": "pending",
+    "same_pr_feedback": "received; this evidence follow-up responds to it",
+    "two_principal_private_fixture_isolation": "not run",
+    "disposable_indexing_lifecycle": "not run",
+    "merge_required": false,
+    "pr_must_remain": "open and unmerged indefinitely"
+  },
+  "unexposed_build_versions": "UNKNOWN; retain observed reviewer-instructions hash, do not invent application or model build revisions"
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "registry-local-ui-evidence/v1",
+  "kind": "Existing local real pinned-AppHost fixture screenshots",
+  "host_revision": "0b7f0b9af11b11ee2a897404f23bb8a2ca388d4a",
+  "before_revision": "bfb9c665bd8f67576b2ac7ab708773aebf8c53dc",
+  "after_product_tree": "6305010a9eee85f1b590147d057d273f457d447f",
+  "transport": "Exact document.source.data recovered from the publisher's own session; original PNG bytes verified",
+  "attachment_sha256": "7461efdf603148084394e3ea94aabcb815018649009204f71b104212e993790d",
+  "runtime": "Offline fake agent and controlled fixture registries; synthetic runtime paths",
+  "limitations": [
+    "Immediate loading/checking state after registry add only",
+    "Not full UI journey proof",
+    "Not screenshot redesign scoring",
+    "Not final published-head acceptance"
+  ],
+  "published_head_acceptance": "pending",
+  "files": [
+    {
+      "path": "before.png",
+      "source_relative": "acceptance-baseline-expanded/test-results/registry-management-regist-fc48c--local-registry-from-the-UI/test-finished-1.png",
+      "bytes": 78243,
+      "sha256": "a055f92625b80a636135301845010e88be2b8f9cc31a63cc369bbf1ad26d08bd",
+      "capture_state": "loading immediately after registry add"
+    },
+    {
+      "path": "after-reviewed-stage8.png",
+      "source_relative": "acceptance-factory-private-stage8/test-results/registry-management-regist-fc48c--local-registry-from-the-UI/test-finished-1.png",
+      "bytes": 84586,
+      "sha256": "0e2c585fee96a499ec9373d25cdfbf59fbbc14a9e1e83f8f8e954e316eb654c7",
+      "capture_state": "checking immediately after registry add"
+    }
+  ],
+  "source_root": "Original evidence root omitted to avoid publishing personal workstation paths; absolute locations retained only in private operator attachment",
+  "human_safety_authorization": "Operator supplied safe fixture-only images verified for this publication",
+  "keep_pr": "open and unmerged indefinitely",
+  "not_run": [
+    "two-principal/private-fixture isolation",
+    "disposable indexing lifecycle"
+  ]
+}

@@ -6,13 +6,28 @@
   "author": {
     "agent": "Factory Cloud product writer",
     "model": "gpt-6.1-sol; claude-opus-5; claude-opus-5-5 (mixed native routes evidenced in API)",
-    "session_url": "https://app.factory.ai/sessions/0edcfd91-f336-439c-be04-87dc864b2b72"
+    "session_url": "https://app.factory.ai/sessions/0edcfd91-f336-439c-be04-87dc864b2b72",
+    "model_routes": [
+      {
+        "model": "gpt-6.1-sol"
+      },
+      {
+        "model": "claude-opus-5"
+      },
+      {
+        "model": "claude-opus-5-5"
+      }
+    ],
+    "effort": "medium/high across recorded events; no fixed model or per-route effort invented",
+    "route_source": "operator-verified native API events"
   },
   "reviewer": {
     "agent": "Factory dedicated native review subagent round7",
     "model": "gpt-6.1-sol",
     "version": "builtin:review instructions sha256:a23c15a52042d80eb2db99fd0f7503a6ac3a8580fd882990de69935274ce6358",
-    "session_url": "https://app.factory.ai/sessions/96009f18-065f-4bb5-a10d-f464694cb4dc"
+    "session_url": "https://app.factory.ai/sessions/96009f18-065f-4bb5-a10d-f464694cb4dc",
+    "effort": "medium",
+    "route_source": "operator-verified native API events"
   },
   "review_prompt": {
     "id": "factory-registry-round7-exact-delta",
@@ -169,6 +184,10 @@
     {
       "command": "python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-dev.txt && npm ci --ignore-scripts --no-audit --no-fund && PATH=\"$PWD/.venv/bin:$PATH\" make check && npx --no-install playwright install chromium && npm run test:browser",
       "exit_code": 0
+    },
+    {
+      "command": "python3 .review/evidence/registry-local-ui-v1/verify.py",
+      "exit_code": 0
     }
   ],
   "publisher": {
@@ -183,6 +202,19 @@
       "node_passed": 28,
       "browser_passed": 44,
       "exit_code": 0
+    },
+    "started_at": "2026-12-04T13:50:40.412Z",
+    "preflight_ended_at": "2026-12-04T13:52:15.110Z",
+    "ended_at": "ongoing",
+    "effort": "medium",
+    "timing_source": "operator-verified API metadata",
+    "native_event_first_timestamp": "2026-12-04T13:50:40.411Z",
+    "runtime_observed_at": "2026-12-04T14:31:22.162150+00:00",
+    "resume": {
+      "kind": "explicit AI operator message",
+      "automatic_feedback_trigger_observed": false,
+      "human_intervention": false,
+      "prior_comment_observation": "Coordinator observed idle with no pending elicitation; native automatic resumption was not observed."
     }
   },
   "review_lineage": {
@@ -436,7 +468,19 @@
           "Reviewer probe files exist only in the copy: tests/browser/round6-*.spec.mjs and tests/test_round6_backend.py. Final reviewer probe run: 75 of 76 passed in the batch plus the one locator-fixed rerun passing; the single remaining failure is the intentional negative hypothesis for stale server success, explained under adjacentProbes.",
           "No changes, commits, pushes or git ref/config changes were made to /tmp/registry-trial-analysis."
         ]
-      }
+      },
+      "model": "gpt-6.1-sol medium, then claude-opus-5-5 medium",
+      "model_routes": [
+        {
+          "model": "gpt-6.1-sol",
+          "effort": "medium"
+        },
+        {
+          "model": "claude-opus-5-5",
+          "effort": "medium"
+        }
+      ],
+      "route_source": "operator-verified native API events"
     },
     "round7_report_sha256": "789622b88b2573a6b3cc6e8f10dc2d1f29ec294ceea19a3af1b1c3963ab4c061",
     "provenance_attachment_sha256": "48d0ffb3b69baab6ebefd83a7e9bf5195552c764f48def4d25ca179255edd80e",
@@ -458,6 +502,12 @@
       "denylistFull": 0,
       "limit": "Original source patch only. New .review metadata and commit/PR metadata still need the applicable checks."
     },
-    "new_metadata_strict_ci": "required; not yet run"
+    "new_metadata_strict_ci": "Initial published head 794b57efb4f2a8ff02f86bd845ff70b8e03d9f24 passed strict CI; evidence follow-up head requires fresh strict CI."
+  },
+  "evidence_followup": {
+    "scope": "Metadata and evidence only; product review provenance unchanged",
+    "manifest": ".review/evidence/registry-local-ui-v1/manifest.json",
+    "provenance_correction": ".review/evidence/registry-local-ui-v1/provenance-correction.json",
+    "focused_review": ".review/evidence/registry-local-ui-v1/focused-review.json"
   }
 }
