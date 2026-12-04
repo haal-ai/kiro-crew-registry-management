@@ -1,0 +1,36 @@
+name: product-ci
+on:
+  pull_request:
+    branches: ['bench/factory/main']
+  push:
+    branches: ['bench/factory/**']
+permissions:
+  contents: read
+jobs:
+  product-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python3 -m venv .venv
+      - run: .venv/bin/python -m pip install -r requirements-dev.txt
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: .venv/bin/python -m ruff check backend scripts tests
+      - run: .venv/bin/python -m ruff format --check backend scripts tests
+      - run: .venv/bin/python -m pytest -q tests --cov=backend --cov-report=term-missing --cov-fail-under=65
+      - run: npm run check
+      - run: npx --no-install playwright install chromium
+        timeout-minutes: 3
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: product-test-results
+          path: test-results/
+          retention-days: 7

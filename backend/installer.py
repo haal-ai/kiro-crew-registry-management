@@ -26,6 +26,7 @@ NO network calls other than `git` subprocesses. `git ls-remote` / `clone` /
 `fetch` use the USER's own git login; GIT_TERMINAL_PROMPT=0 so an unreadable
 repo fails fast instead of hanging on a credential prompt.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -51,17 +52,29 @@ except ImportError:
 # Paths / config
 # --------------------------------------------------------------------------- #
 
-GIT_LS_TIMEOUT = 20          # seconds for a readability probe
-GIT_PARALLEL = 8             # git probes/fetches run at the same time
-GIT_OP_TIMEOUT = 300         # seconds for a clone/fetch
-LS_CACHE_TTL = 600           # 10 min readability cache
+GIT_LS_TIMEOUT = 20  # seconds for a readability probe
+GIT_PARALLEL = 8  # git probes/fetches run at the same time
+GIT_OP_TIMEOUT = 300  # seconds for a clone/fetch
+LS_CACHE_TTL = 600  # 10 min readability cache
 
-IGNORED_DIFF = {".git", "__pycache__", "node_modules", "data", "installed.json",
-                ".app_secret", "app-crons.json", ".DS_Store",
-                # test / tool caches and venvs: never real local edits
-                ".pytest_cache", ".mypy_cache", ".ruff_cache", ".venv", "venv",
-                # developer steering docs: never part of the running app
-                ".kiro"}
+IGNORED_DIFF = {
+    ".git",
+    "__pycache__",
+    "node_modules",
+    "data",
+    "installed.json",
+    ".app_secret",
+    "app-crons.json",
+    ".DS_Store",
+    # test / tool caches and venvs: never real local edits
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    # developer steering docs: never part of the running app
+    ".kiro",
+}
 # Backup files: installed.json.bak-<ts> (KiroCrew) and hand-made <file>.bak-<date>
 IGNORED_DIFF_RE = re.compile(r"(^installed\.json\.bak-|\.bak-\d)")
 
@@ -168,6 +181,7 @@ def save_config(cfg: dict[str, Any]) -> None:
 # git helpers (user's own login; never prompt)
 # --------------------------------------------------------------------------- #
 
+
 def _git_env() -> dict[str, str]:
     env = dict(os.environ)
     env["GIT_TERMINAL_PROMPT"] = "0"
@@ -218,15 +232,11 @@ def _probe(repo: str, branch: str) -> tuple[bool, str]:
         p = Path(fs).expanduser()
         if not p.exists():
             return False, "local path does not exist"
-        rc, out, err = _run_git(
-            ["ls-remote", "--heads", str(p), branch], timeout=GIT_LS_TIMEOUT
-        )
+        rc, out, err = _run_git(["ls-remote", "--heads", str(p), branch], timeout=GIT_LS_TIMEOUT)
         if rc != 0:
             return False, (err.strip() or "git ls-remote failed")
         return (bool(out.strip()), out.strip() and "ok" or f"branch {branch!r} not found")
-    rc, out, err = _run_git(
-        ["ls-remote", "--heads", repo, branch], timeout=GIT_LS_TIMEOUT
-    )
+    rc, out, err = _run_git(["ls-remote", "--heads", repo, branch], timeout=GIT_LS_TIMEOUT)
     if rc == 124:
         return False, "timeout (no access or network)"
     if rc != 0:
@@ -270,9 +280,9 @@ def local_fs_path(repo: str) -> str | None:
         return path
     if repo.startswith(("/", "~")):
         return repo
-    if _WIN_DRIVE.match(repo):              # C:\... or C:/...
+    if _WIN_DRIVE.match(repo):  # C:\... or C:/...
         return repo
-    if repo.startswith("\\\\"):             # UNC \\server\share
+    if repo.startswith("\\\\"):  # UNC \\server\share
         return repo
     return None
 
@@ -281,7 +291,10 @@ def is_local_path(repo: str) -> bool:
     return local_fs_path(repo) is not None
 
 
-_GH_ORG = re.compile(r"^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)([^/]+)/[^/]+/?$", re.IGNORECASE)
+_GH_ORG = re.compile(
+    r"^(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)([^/]+)/[^/]+/?$",
+    re.IGNORECASE,
+)
 
 
 def github_org(repo: str) -> str | None:
@@ -307,9 +320,10 @@ def org_allowed(repo: str, cfg: dict[str, Any]) -> tuple[bool, str]:
 # Registry + app model
 # --------------------------------------------------------------------------- #
 
+
 @dataclass
 class RegistrySpec:
-    repo: str                 # git url or local path
+    repo: str  # git url or local path
     branch: str = "main"
     label: str = ""
     priority: int = 0
@@ -317,20 +331,23 @@ class RegistrySpec:
 
 @dataclass
 class AppEntry:
-    name: str                 # app.json name (filled after checkout/manifest)
+    name: str  # app.json name (filled after checkout/manifest)
     repo: str
     branch: str
     registry_label: str
     registry_repo: str
     description: str = ""
-    pinned: str = ""          # pinned version/sha, or "" = unpinned
+    pinned: str = ""  # pinned version/sha, or "" = unpinned
     installed_version: str = ""
     state: str = "Not installed"
     notes: list[str] = field(default_factory=list)
     hidden: bool = False
     hidden_reason: str = ""
     channel_source: str = ""  # "app" = this app's own choice, "all" = the general choice
-    registry_branch: str = ""  # the branch the registry INDEX was read from (may differ from spec.branch on "next")
+    requested_branch: str = ""
+    registry_branch: str = (
+        ""  # the branch the registry INDEX was read from (may differ from spec.branch on "next")
+    )
 
 
 def _registry_read_branch(spec: RegistrySpec, cfg: dict[str, Any]) -> tuple[str, str]:
@@ -344,8 +361,7 @@ def _registry_read_branch(spec: RegistrySpec, cfg: dict[str, Any]) -> tuple[str,
     note when it does not. On `latest`, or for a registry configured on any
     other branch (e.g. a local registry on `main`), the index is unchanged.
     """
-    if (cfg.get("channel") == NEXT_BRANCH
-            and spec.branch == STABLE_BRANCH):
+    if cfg.get("channel") == NEXT_BRANCH and spec.branch == STABLE_BRANCH:
         readable, _ = can_read(spec.repo, NEXT_BRANCH)
         if readable:
             return NEXT_BRANCH, ""
@@ -379,7 +395,11 @@ def _read_registry(spec: RegistrySpec, branch: str | None = None) -> tuple[list[
         if not isinstance(raw, dict):
             continue
         item = dict(raw)
-        if item.get("repo") and item.get("gitUrl") and repo_key(item["repo"]) != repo_key(item["gitUrl"]):
+        if (
+            item.get("repo")
+            and item.get("gitUrl")
+            and repo_key(item["repo"]) != repo_key(item["gitUrl"])
+        ):
             return [], {}, "registry entry has conflicting repo and gitUrl values"
         item["repo"] = item.get("repo") or item.get("gitUrl") or ""
         normalized.append(item)
@@ -417,7 +437,9 @@ def _sync_repo(repo: str, branch: str, dest: Path) -> str:
         rc, _, err = _run_git(["checkout", branch], cwd=str(dest), timeout=GIT_OP_TIMEOUT)
         if rc != 0:
             return f"checkout failed: {err.strip()}"
-        rc, _, err = _run_git(["reset", "--hard", f"origin/{branch}"], cwd=str(dest), timeout=GIT_OP_TIMEOUT)
+        rc, _, err = _run_git(
+            ["reset", "--hard", f"origin/{branch}"], cwd=str(dest), timeout=GIT_OP_TIMEOUT
+        )
         if rc != 0:
             return f"reset failed: {err.strip()}"
         return ""
@@ -449,7 +471,13 @@ def _read_manifest(dest: Path) -> dict:
 # Resolve the full app list across registries (priority + first-readable-wins)
 # --------------------------------------------------------------------------- #
 
-def resolve_apps(cfg: dict[str, Any], log: list[str] | None = None) -> list[AppEntry]:
+
+def resolve_apps(
+    cfg: dict[str, Any],
+    log: list[str] | None = None,
+    *,
+    registry_statuses: list[dict] | None = None,
+) -> list[AppEntry]:
     log = log if log is not None else []
     seen: dict[str, AppEntry] = {}
     specs = _registry_specs(cfg)
@@ -462,8 +490,7 @@ def resolve_apps(cfg: dict[str, Any], log: list[str] | None = None) -> list[AppE
         read_branch, reg_note = _registry_read_branch(spec, cfg)
         readable, detail = can_read(spec.repo, read_branch)
         if not readable:
-            return (f"You don't have access to this registry ({detail}).",
-                    [], {}, read_branch, "")
+            return (f"You don't have access to this registry ({detail}).", [], {}, read_branch, "")
         apps, pins, err = _read_registry(spec, read_branch)
         return err, apps, pins, read_branch, reg_note
 
@@ -490,7 +517,11 @@ def resolve_apps(cfg: dict[str, Any], log: list[str] | None = None) -> list[AppE
     def _fetch(key: tuple[str, str]):
         repo, branch = key
         readable, detail = can_read(repo, branch)
-        err = _sync_repo(repo, branch, app_sources_dir() / _app_slug(repo, branch)) if readable else ""
+        err = (
+            _sync_repo(repo, branch, app_sources_dir() / _app_slug(repo, branch))
+            if readable
+            else ""
+        )
         return key, (readable, detail, err)
 
     with ThreadPoolExecutor(max_workers=GIT_PARALLEL) as pool:
@@ -498,6 +529,17 @@ def resolve_apps(cfg: dict[str, Any], log: list[str] | None = None) -> list[AppE
 
     # 3) Apply the priority rules in order, using the fetched results.
     for spec, (err, apps, pins, read_branch, reg_note) in zip(specs, loaded):
+        status = {
+            "repo": spec.repo,
+            "branch": read_branch,
+            "label": spec.label,
+            "status": "failed" if err else "empty" if not apps else "ready",
+            "message": err or reg_note,
+            "listedCount": len(apps),
+            "providedCount": 0,
+        }
+        if registry_statuses is not None:
+            registry_statuses.append(status)
         if err:
             log.append(f"registry {spec.label or spec.repo}: {err}")
             continue
@@ -506,7 +548,11 @@ def resolve_apps(cfg: dict[str, Any], log: list[str] | None = None) -> list[AppE
         for raw in apps:
             if not isinstance(raw, dict):
                 continue
-            _resolve_one(raw, spec, pins, cfg, seen, log, pre, read_branch, reg_note)
+            if _resolve_one(raw, spec, pins, cfg, seen, log, pre, read_branch, reg_note):
+                status["providedCount"] += 1
+        if apps and status["providedCount"] == 0:
+            status["status"] = "no-apps"
+            status["message"] = "No apps provided. Check app access and higher-priority registries."
     # Only the winners (not hidden) are returned, in priority order of first-seen.
     return [e for e in seen.values() if not e.hidden]
 
@@ -547,23 +593,33 @@ def _entry_branch(raw: dict, spec: RegistrySpec, cfg: dict | None = None) -> tup
 def _registry_specs(cfg: dict[str, Any]) -> list[RegistrySpec]:
     specs = []
     for i, r in enumerate(cfg.get("registries", [])):
-        specs.append(RegistrySpec(
-            repo=r.get("repo", ""),
-            branch=r.get("branch", "main"),
-            label=r.get("label", ""),
-            priority=i,
-        ))
+        specs.append(
+            RegistrySpec(
+                repo=r.get("repo", ""),
+                branch=r.get("branch", "main"),
+                label=r.get("label", ""),
+                priority=i,
+            )
+        )
     return specs
 
 
-def _resolve_one(raw: dict, spec: RegistrySpec, pins: dict, cfg: dict,
-                 seen: dict[str, AppEntry], log: list[str],
-                 pre: dict | None = None, read_branch: str = "",
-                 reg_note: str = "") -> AppEntry | None:
+def _resolve_one(
+    raw: dict,
+    spec: RegistrySpec,
+    pins: dict,
+    cfg: dict,
+    seen: dict[str, AppEntry],
+    log: list[str],
+    pre: dict | None = None,
+    read_branch: str = "",
+    reg_note: str = "",
+) -> AppEntry | None:
     repo = raw.get("repo", "")
     if not repo:
         return None
     branch, source = _entry_branch(raw, spec, cfg)
+    requested_branch = branch
     ok_org, why = org_allowed(repo, cfg)
     if not ok_org:
         log.append(f"app {repo}: {why}")
@@ -600,8 +656,10 @@ def _resolve_one(raw: dict, spec: RegistrySpec, pins: dict, cfg: dict,
         return None
     name = manifest["name"]
     if name in seen:
-        log.append(f"app {name}: already provided by {seen[name].registry_label or seen[name].registry_repo}; "
-                   f"copy in {spec.label or spec.repo} replaced by {seen[name].registry_label or 'higher priority'}")
+        log.append(
+            f"app {name}: already provided by {seen[name].registry_label or seen[name].registry_repo}; "
+            f"copy in {spec.label or spec.repo} replaced by {seen[name].registry_label or 'higher priority'}"
+        )
         return None
     entry = AppEntry(
         name=name,
@@ -613,6 +671,7 @@ def _resolve_one(raw: dict, spec: RegistrySpec, pins: dict, cfg: dict,
         # Pins describe the stable version, so they apply only on latest.
         pinned=_pin_for(name, pins) if branch != NEXT_BRANCH else "",
         channel_source=source,
+        requested_branch=requested_branch,
         registry_branch=read_branch or spec.branch,
     )
     if fallback_note:
@@ -661,8 +720,11 @@ def _fill_installed_state(entry: AppEntry, checkout: Path) -> None:
         if edits:
             entry.state = "Local changes"
             entry.notes.append(f"{len(edits)} file(s) edited since install: {', '.join(edits[:5])}")
-        elif stamp.get("repo") != entry.repo or stamp.get("branch") != entry.branch \
-                or stamp.get("sha") != _head_sha(checkout):
+        elif (
+            stamp.get("repo") != entry.repo
+            or stamp.get("branch") != entry.branch
+            or stamp.get("sha") != _head_sha(checkout)
+        ):
             entry.state = "Update available"
         else:
             entry.state = "Up to date"
@@ -673,8 +735,10 @@ def _fill_installed_state(entry: AppEntry, checkout: Path) -> None:
     checkout_ver = _read_manifest(checkout).get("version", "")
     if diffs:
         entry.state = STATE_DIFFERENT
-        entry.notes.append(f"{len(diffs)} file(s) differ from {entry.branch}; "
-                           "installed outside Registry Management, so local edits cannot be told apart")
+        entry.notes.append(
+            f"{len(diffs)} file(s) differ from {entry.branch}; "
+            "installed outside Registry Management, so local edits cannot be told apart"
+        )
     elif checkout_ver and entry.installed_version and checkout_ver != entry.installed_version:
         entry.state = "Update available"
     else:
@@ -697,16 +761,22 @@ def read_stamps() -> dict:
 
 
 def _file_hashes(root: Path) -> dict[str, str]:
-    return {rel: hashlib.sha256((root / rel).read_bytes()).hexdigest()
-            for rel in sorted(_tree_files(root))}
+    return {
+        rel: hashlib.sha256((root / rel).read_bytes()).hexdigest()
+        for rel in sorted(_tree_files(root))
+    }
 
 
 def write_stamp(name: str, repo: str, branch: str, sha: str, inst: Path) -> None:
     """Record what was just installed, so later edits can be told from updates."""
     stamps = read_stamps()
-    stamps[name] = {"repo": repo, "branch": branch, "sha": sha,
-                    "installed_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                    "files": _file_hashes(inst)}
+    stamps[name] = {
+        "repo": repo,
+        "branch": branch,
+        "sha": sha,
+        "installed_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "files": _file_hashes(inst),
+    }
     p = _stamps_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
@@ -761,18 +831,24 @@ def _tree_files(root: Path) -> set[str]:
 # Pins
 # --------------------------------------------------------------------------- #
 
+
 def check_pin(name: str, checkout: Path, pins: dict) -> tuple[bool, str]:
     """When pinned, the checkout must match. Returns (ok, reason)."""
     pin = pins.get(name)
     if not pin:
         return True, "unpinned"
     want_sha = pin.get("sha") if isinstance(pin, dict) else None
-    want_ver = pin.get("version") if isinstance(pin, dict) else (pin if isinstance(pin, str) else None)
+    want_ver = (
+        pin.get("version") if isinstance(pin, dict) else (pin if isinstance(pin, str) else None)
+    )
     head = _head_sha(checkout)
     manifest = _read_manifest(checkout)
     if want_sha:
-        rc, out, _ = _run_git(["merge-base", "--is-ancestor", want_sha, "HEAD"],
-                              cwd=str(checkout), timeout=GIT_LS_TIMEOUT)
+        rc, out, _ = _run_git(
+            ["merge-base", "--is-ancestor", want_sha, "HEAD"],
+            cwd=str(checkout),
+            timeout=GIT_LS_TIMEOUT,
+        )
         on_branch = rc == 0
         if head != want_sha and not on_branch:
             return False, f"pinned sha {want_sha[:8]} is not HEAD and not on the branch"
@@ -786,6 +862,7 @@ def check_pin(name: str, checkout: Path, pins: dict) -> tuple[bool, str]:
 # --------------------------------------------------------------------------- #
 # Dry-run / install
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class ActionResult:
@@ -814,13 +891,21 @@ def _registry_pins_for(entry: AppEntry, cfg: dict) -> dict:
     return {}
 
 
-def _checkout_for(name: str, cfg: dict, action: str) -> tuple[ActionResult | None, AppEntry | None, Path, dict, str, list[str]]:
+def _checkout_for(
+    name: str, cfg: dict, action: str
+) -> tuple[ActionResult | None, AppEntry | None, Path, dict, str, list[str]]:
     """Sync the registry's branch for *name* and run the pin check.
     Returns (error_or_None, entry, checkout, manifest, sha, details)."""
     entry = _find(name, cfg)
     if entry is None:
-        return (ActionResult(False, name, action, f"app {name!r} not found in any readable registry"),
-                None, Path(), {}, "", [])
+        return (
+            ActionResult(False, name, action, f"app {name!r} not found in any readable registry"),
+            None,
+            Path(),
+            {},
+            "",
+            [],
+        )
     cache = app_sources_dir() / _app_slug(entry.repo, entry.branch)
     err = _sync_repo(entry.repo, entry.branch, cache)
     if err:
@@ -828,20 +913,51 @@ def _checkout_for(name: str, cfg: dict, action: str) -> tuple[ActionResult | Non
     manifest = _read_manifest(cache)
     sha = _head_sha(cache)
     pin_ok, pin_why = check_pin(name, cache, _registry_pins_for(entry, cfg))
-    details = [f"repo: {entry.repo}", f"branch: {entry.branch}",
-               f"version: {manifest.get('version', '?')}  sha: {sha[:8]}", f"pin: {pin_why}",
-               f"source registry: {entry.registry_label or entry.registry_repo}"]
+    details = [
+        f"repo: {entry.repo}",
+        f"branch: {entry.branch}",
+        f"version: {manifest.get('version', '?')}  sha: {sha[:8]}",
+        f"pin: {pin_why}",
+        f"source registry: {entry.registry_label or entry.registry_repo}",
+    ]
     if not pin_ok:
-        return (ActionResult(False, name, action, f"pin check failed: {pin_why}",
-                             details, sha, manifest.get("version", ""), entry.repo),
-                entry, cache, manifest, sha, details)
+        return (
+            ActionResult(
+                False,
+                name,
+                action,
+                f"pin check failed: {pin_why}",
+                details,
+                sha,
+                manifest.get("version", ""),
+                entry.repo,
+            ),
+            entry,
+            cache,
+            manifest,
+            sha,
+            details,
+        )
     problems = scan_app(cache)
     if problems:
         details += problems[:20]
-        return (ActionResult(False, name, action,
-                             "This app package contains paths tied to a developer computer. The publisher must fix the package before installation.",
-                             details, sha, manifest.get("version", ""), entry.repo),
-                entry, cache, manifest, sha, details)
+        return (
+            ActionResult(
+                False,
+                name,
+                action,
+                "This app package contains paths tied to a developer computer. The publisher must fix the package before installation.",
+                details,
+                sha,
+                manifest.get("version", ""),
+                entry.repo,
+            ),
+            entry,
+            cache,
+            manifest,
+            sha,
+            details,
+        )
     return None, entry, cache, manifest, sha, details
 
 
@@ -853,8 +969,13 @@ def _setup_steps(manifest: dict) -> list[str]:
         steps.append(f"run the app's install script: {script}")
     deps = manifest.get("dependencies") or {}
     if deps.get("commands") or deps.get("optionalCommands"):
-        steps.append("check required tools: " + ", ".join(
-            list(deps.get("commands") or []) + [f"{c} (optional)" for c in deps.get("optionalCommands") or []]))
+        steps.append(
+            "check required tools: "
+            + ", ".join(
+                list(deps.get("commands") or [])
+                + [f"{c} (optional)" for c in deps.get("optionalCommands") or []]
+            )
+        )
     return steps
 
 
@@ -869,13 +990,16 @@ def dry_run(name: str, cfg: dict | None = None) -> ActionResult:
         diffs, known = _local_edits(name, cache, inst)
         if diffs:
             what = "edited since install" if known else "differ from the branch"
-            details.append(f"{len(diffs)} installed file(s) {what} and will be replaced: {', '.join(diffs[:10])}")
+            details.append(
+                f"{len(diffs)} installed file(s) {what} and will be replaced: {', '.join(diffs[:10])}"
+            )
         details.append("would replace the installed files with the branch version (data/ is kept)")
     else:
         details.append("not installed — would install")
     details += [f"then {s}" for s in _setup_steps(manifest)]
-    return ActionResult(True, name, "dry-run", "dry run ok", details, sha,
-                        manifest.get("version", ""), entry.repo)
+    return ActionResult(
+        True, name, "dry-run", "dry run ok", details, sha, manifest.get("version", ""), entry.repo
+    )
 
 
 def prepare(name: str, cfg: dict | None = None) -> dict:
@@ -888,9 +1012,16 @@ def prepare(name: str, cfg: dict | None = None) -> dict:
     if err:
         _logged(err)
         return {"ok": False, "message": err.message, "details": err.details}
-    return {"ok": True, "name": name, "source": str(cache), "sha": sha,
-            "branch": entry.branch, "version": manifest.get("version", ""),
-            "installed": (installed_apps_dir() / name).exists(), "details": details}
+    return {
+        "ok": True,
+        "name": name,
+        "source": str(cache),
+        "sha": sha,
+        "branch": entry.branch,
+        "version": manifest.get("version", ""),
+        "installed": (installed_apps_dir() / name).exists(),
+        "details": details,
+    }
 
 
 INSTALL_SCRIPT_TIMEOUT = 1800  # pip, Playwright browsers, models: can take a while
@@ -919,37 +1050,73 @@ def _run_install_script(script: str, cwd: Path) -> tuple[int, str]:
     try:
         bash = shutil.which("bash")
         if not bash:
-            return 127, "This app needs Bash for setup. Install Bash and restart Kiro Crew so the background service can find it."
-        proc = subprocess.run([bash, "-c", f"set -euo pipefail\n{script}"],
-                              cwd=str(cwd), env=env, capture_output=True, text=True,
-                              timeout=INSTALL_SCRIPT_TIMEOUT)
+            return (
+                127,
+                "This app needs Bash for setup. Install Bash and restart Kiro Crew so the background service can find it.",
+            )
+        proc = subprocess.run(
+            [bash, "-c", f"set -euo pipefail\n{script}"],
+            cwd=str(cwd),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=INSTALL_SCRIPT_TIMEOUT,
+        )
         return proc.returncode, (proc.stdout + proc.stderr)
     except subprocess.TimeoutExpired:
         return 124, f"install script timed out after {INSTALL_SCRIPT_TIMEOUT}s"
 
 
-def finish(name: str, sha: str, kirocrew_result: dict | None = None,
-           cfg: dict | None = None) -> ActionResult:
+def finish(
+    name: str, sha: str, kirocrew_result: dict | None = None, cfg: dict | None = None
+) -> ActionResult:
     """Step 3 of Update, after KiroCrew replaced the files: run the app's
     install script (venv, pip packages...), check required tools, and record
     what was installed."""
     cfg = cfg or load_config()
     entry = _find(name, cfg)
     if entry is None:
-        return _logged(ActionResult(False, name, "update", f"app {name!r} not found in any readable registry"))
+        return _logged(
+            ActionResult(False, name, "update", f"app {name!r} not found in any readable registry")
+        )
     cache = app_sources_dir() / _app_slug(entry.repo, entry.branch)
     inst = installed_apps_dir() / name
     manifest = _read_manifest(cache)
     version = manifest.get("version", "")
-    details = [f"repo: {entry.repo}", f"branch: {entry.branch}", f"version: {version}", f"sha: {sha[:8]}"]
+    details = [
+        f"repo: {entry.repo}",
+        f"branch: {entry.branch}",
+        f"version: {version}",
+        f"sha: {sha[:8]}",
+    ]
     kc = kirocrew_result or {}
     if kc and not kc.get("ok", False):
         details.append(f"KiroCrew: {kc.get('error') or kc.get('message') or 'failed'}")
-        return _logged(ActionResult(False, name, "update", "KiroCrew could not install the files",
-                                    details, sha, version, entry.repo))
+        return _logged(
+            ActionResult(
+                False,
+                name,
+                "update",
+                "KiroCrew could not install the files",
+                details,
+                sha,
+                version,
+                entry.repo,
+            )
+        )
     if not inst.exists():
-        return _logged(ActionResult(False, name, "update", "app is not installed after the KiroCrew step",
-                                    details, sha, version, entry.repo))
+        return _logged(
+            ActionResult(
+                False,
+                name,
+                "update",
+                "app is not installed after the KiroCrew step",
+                details,
+                sha,
+                version,
+                entry.repo,
+            )
+        )
     if _head_sha(cache) != sha:
         details.append("note: the branch moved while updating; recorded the installed commit")
     ok = True
@@ -971,7 +1138,9 @@ def finish(name: str, sha: str, kirocrew_result: dict | None = None,
         details.append(f"missing optional tools (some features off): {', '.join(missing_opt)}")
     write_stamp(name, entry.repo, entry.branch, sha, inst)
     recheck_installed(name)
-    msg = "updated" if ok else "files updated, but the setup step failed (click the line for details)"
+    msg = (
+        "updated" if ok else "files updated, but the setup step failed (click the line for details)"
+    )
     return _logged(ActionResult(ok, name, "update", msg, details, sha, version, entry.repo))
 
 
@@ -983,9 +1152,18 @@ def install(name: str, cfg: dict | None = None, *, force: bool = False) -> Actio
     if err:
         return _logged(err)
     if (installed_apps_dir() / name).exists():
-        return _logged(ActionResult(False, name, "install",
-                                    "already installed: use Update on the Registry Management page",
-                                    details, sha, manifest.get("version", ""), entry.repo))
+        return _logged(
+            ActionResult(
+                False,
+                name,
+                "install",
+                "already installed: use Update on the Registry Management page",
+                details,
+                sha,
+                manifest.get("version", ""),
+                entry.repo,
+            )
+        )
     rc, out, cerr = _kirocrew_install(cache)
     details.append(f"kirocrew app install rc={rc}")
     if out.strip():
@@ -993,8 +1171,18 @@ def install(name: str, cfg: dict | None = None, *, force: bool = False) -> Actio
     if cerr.strip():
         details.append(cerr.strip()[-400:])
     if rc != 0:
-        return _logged(ActionResult(False, name, "install", "install failed",
-                                    details, sha, manifest.get("version", ""), entry.repo))
+        return _logged(
+            ActionResult(
+                False,
+                name,
+                "install",
+                "install failed",
+                details,
+                sha,
+                manifest.get("version", ""),
+                entry.repo,
+            )
+        )
     return finish(name, sha, None, cfg)
 
 
@@ -1002,7 +1190,9 @@ def _kirocrew_install(src: Path) -> tuple[int, str, str]:
     try:
         proc = subprocess.run(
             ["kirocrew", "app", "install", str(src)],
-            capture_output=True, text=True, timeout=GIT_OP_TIMEOUT,
+            capture_output=True,
+            text=True,
+            timeout=GIT_OP_TIMEOUT,
         )
         return proc.returncode, proc.stdout, proc.stderr
     except FileNotFoundError:
@@ -1028,29 +1218,44 @@ def _find(name: str, cfg: dict) -> AppEntry | None:
 # Cached app list (so opening the page does not re-check every registry)
 # --------------------------------------------------------------------------- #
 
+
 def cache_path() -> Path:
     return data_dir() / APPS_CACHE_FILE
 
 
 def _entry_to_dict(e: AppEntry) -> dict:
     return {
-        "name": e.name, "repo": e.repo, "branch": e.branch,
-        "registry_label": e.registry_label, "registry_repo": e.registry_repo,
-        "description": e.description, "pinned": e.pinned,
-        "installed_version": e.installed_version, "state": e.state,
-        "notes": list(e.notes), "channel_source": e.channel_source,
+        "name": e.name,
+        "repo": e.repo,
+        "branch": e.branch,
+        "registry_label": e.registry_label,
+        "registry_repo": e.registry_repo,
+        "description": e.description,
+        "pinned": e.pinned,
+        "installed_version": e.installed_version,
+        "state": e.state,
+        "notes": list(e.notes),
+        "channel_source": e.channel_source,
         "registry_branch": e.registry_branch,
+        "requested_branch": e.requested_branch or e.branch,
     }
 
 
 def _entry_from_dict(d: dict) -> AppEntry:
     return AppEntry(
-        name=d.get("name", ""), repo=d.get("repo", ""), branch=d.get("branch", "main"),
-        registry_label=d.get("registry_label", ""), registry_repo=d.get("registry_repo", ""),
-        description=d.get("description", ""), pinned=d.get("pinned", ""),
-        installed_version=d.get("installed_version", ""), state=d.get("state", "Not installed"),
-        notes=list(d.get("notes", [])), channel_source=d.get("channel_source", ""),
+        name=d.get("name", ""),
+        repo=d.get("repo", ""),
+        branch=d.get("branch", "main"),
+        registry_label=d.get("registry_label", ""),
+        registry_repo=d.get("registry_repo", ""),
+        description=d.get("description", ""),
+        pinned=d.get("pinned", ""),
+        installed_version=d.get("installed_version", ""),
+        state=d.get("state", "Not installed"),
+        notes=list(d.get("notes", [])),
+        channel_source=d.get("channel_source", ""),
         registry_branch=d.get("registry_branch", ""),
+        requested_branch=d.get("requested_branch", d.get("branch", "")),
     )
 
 
@@ -1082,11 +1287,13 @@ def refresh_cache(cfg: dict | None = None) -> dict:
     """Re-check every registry (git fetch), save and return the app list."""
     cfg = cfg or load_config()
     log: list[str] = []
-    entries = resolve_apps(cfg, log)
+    registry_statuses: list[dict] = []
+    entries = resolve_apps(cfg, log, registry_statuses=registry_statuses)
     data = {
         "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "apps": [_entry_to_dict(e) for e in entries],
         "notes": log,
+        "registryStatuses": registry_statuses,
     }
     _write_cache(data)
     return data
@@ -1118,6 +1325,7 @@ def recheck_installed(name: str) -> None:
 # --------------------------------------------------------------------------- #
 # Logging
 # --------------------------------------------------------------------------- #
+
 
 def _logged(res: ActionResult) -> ActionResult:
     ts = time.strftime("%Y%m%d-%H%M%S")
@@ -1156,6 +1364,7 @@ def recent_logs(limit: int = 20) -> list[dict]:
 # --------------------------------------------------------------------------- #
 # Registry list editing (used by the page)
 # --------------------------------------------------------------------------- #
+
 
 def add_registry(repo: str, branch: str, label: str, cfg: dict | None = None) -> dict:
     cfg = cfg or load_config()
@@ -1223,13 +1432,16 @@ def set_app_channel(repo: str, channel: str, cfg: dict | None = None) -> dict:
 # CLI
 # --------------------------------------------------------------------------- #
 
+
 def _print_table(entries: list[AppEntry], log: list[str]) -> None:
     hdr = f"{'NAME':<28} {'REGISTRY':<16} {'BRANCH':<10} {'PIN':<10} {'INSTALLED':<10} STATE"
     print(hdr)
     print("-" * len(hdr))
     for e in entries:
-        print(f"{e.name:<28} {(e.registry_label or '')[:15]:<16} {e.branch:<10} "
-              f"{(e.pinned or 'unpinned')[:10]:<10} {(e.installed_version or '-'):<10} {e.state}")
+        print(
+            f"{e.name:<28} {(e.registry_label or '')[:15]:<16} {e.branch:<10} "
+            f"{(e.pinned or 'unpinned')[:10]:<10} {(e.installed_version or '-'):<10} {e.state}"
+        )
     if log:
         print("\n--- notes ---")
         for line in log:
@@ -1239,12 +1451,22 @@ def _print_table(entries: list[AppEntry], log: list[str]) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Registry Management install engine")
     ap.add_argument("--list", action="store_true", help="list resolved apps")
-    ap.add_argument("--dry-run", nargs="?", const="*", metavar="NAME",
-                    help="dry-run one app, or all when no name")
+    ap.add_argument(
+        "--dry-run",
+        nargs="?",
+        const="*",
+        metavar="NAME",
+        help="dry-run one app, or all when no name",
+    )
     ap.add_argument("--install", metavar="NAME", help="install one app")
-    ap.add_argument("--force", action="store_true", help="with --install: back up & overwrite local changes")
-    ap.add_argument("--refresh", action="store_true",
-                    help="re-check every registry and save the app list the page shows")
+    ap.add_argument(
+        "--force", action="store_true", help="with --install: back up & overwrite local changes"
+    )
+    ap.add_argument(
+        "--refresh",
+        action="store_true",
+        help="re-check every registry and save the app list the page shows",
+    )
     args = ap.parse_args(argv)
 
     cfg = load_config()

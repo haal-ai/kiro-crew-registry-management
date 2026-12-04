@@ -1,5 +1,6 @@
 """Tests for the Registry Management engine. No network: fake registries and app
 repos are built as local bare git repos under a tmp dir."""
+
 from __future__ import annotations
 
 import json
@@ -28,6 +29,7 @@ def _uid() -> int:
 # git fixtures
 # --------------------------------------------------------------------------- #
 
+
 def _git(args, cwd, env=None):
     e = dict(os.environ)
     e["GIT_TERMINAL_PROMPT"] = "0"
@@ -37,21 +39,30 @@ def _git(args, cwd, env=None):
     e.setdefault("GIT_COMMITTER_EMAIL", "t@t")
     if env:
         e.update(env)
-    return subprocess.run(["git", *args], cwd=str(cwd), env=e,
-                          capture_output=True, text=True, check=True)
+    return subprocess.run(
+        ["git", *args], cwd=str(cwd), env=e, capture_output=True, text=True, check=True
+    )
 
 
-def make_app_repo(root: Path, name: str, version: str, branch: str = "main",
-                  description: str = "") -> Path:
+def make_app_repo(
+    root: Path, name: str, version: str, branch: str = "main", description: str = ""
+) -> Path:
     """A bare git repo for an app, with app.json + a page, on *branch*."""
     uid = _uid()
     work = root / f"{name}-work-{uid}"
     work.mkdir(parents=True)
-    (work / "app.json").write_text(json.dumps({
-        "name": name, "displayName": name.title(), "version": version,
-        "description": description or f"{name} app",
-        "ui": {"entry": "index.mjs", "pages": [{"route": f"/{name}", "label": name}]},
-    }, indent=2))
+    (work / "app.json").write_text(
+        json.dumps(
+            {
+                "name": name,
+                "displayName": name.title(),
+                "version": version,
+                "description": description or f"{name} app",
+                "ui": {"entry": "index.mjs", "pages": [{"route": f"/{name}", "label": name}]},
+            },
+            indent=2,
+        )
+    )
     (work / "index.mjs").write_text(f"export default function(){{return '{name}'}}\n")
     _git(["init", "-q", "-b", branch], work)
     _git(["add", "-A"], work)
@@ -61,8 +72,9 @@ def make_app_repo(root: Path, name: str, version: str, branch: str = "main",
     return bare
 
 
-def make_registry_repo(root: Path, label: str, apps: list[dict],
-                       branch: str = "main", pins: dict | None = None) -> Path:
+def make_registry_repo(
+    root: Path, label: str, apps: list[dict], branch: str = "main", pins: dict | None = None
+) -> Path:
     work = root / f"reg-{label}-work"
     work.mkdir(parents=True)
     (work / "app-registry.json").write_text(json.dumps({"apps": apps}, indent=2))
@@ -99,12 +111,18 @@ def write_config(cfg: dict):
 # tests
 # --------------------------------------------------------------------------- #
 
+
 def test_single_registry_lists_app(env):
     repos = env / "repos"
     app = make_app_repo(repos, "alpha", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}],
+        }
+    )
     log: list[str] = []
     entries = installer.resolve_apps(installer.load_config(), log)
     assert [e.name for e in entries] == ["alpha"]
@@ -118,10 +136,16 @@ def test_priority_first_readable_wins(env):
     app_rel = make_app_repo(repos, "beta", "2.0.0", branch="main")  # separate repo, same name
     reg1 = make_registry_repo(repos, "team", [{"repo": str(app_main), "branch": "main"}])
     reg2 = make_registry_repo(repos, "shared", [{"repo": str(app_rel), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [], "registries": [
-        {"repo": str(reg1), "branch": "main", "label": "My team"},
-        {"repo": str(reg2), "branch": "main", "label": "Shared catalog"},
-    ]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [
+                {"repo": str(reg1), "branch": "main", "label": "My team"},
+                {"repo": str(reg2), "branch": "main", "label": "Shared catalog"},
+            ],
+        }
+    )
     log: list[str] = []
     entries = installer.resolve_apps(installer.load_config(), log)
     # only one 'beta', from the first (higher priority) registry
@@ -155,12 +179,21 @@ def test_priority_reorder_changes_winner(env):
 def test_unreadable_app_hidden(env):
     repos = env / "repos"
     good = make_app_repo(repos, "delta", "1.0.0")
-    reg = make_registry_repo(repos, "team", [
-        {"repo": str(good), "branch": "main"},
-        {"repo": "/does/not/exist.git", "branch": "main"},
-    ])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    reg = make_registry_repo(
+        repos,
+        "team",
+        [
+            {"repo": str(good), "branch": "main"},
+            {"repo": "/does/not/exist.git", "branch": "main"},
+        ],
+    )
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     log: list[str] = []
     entries = installer.resolve_apps(installer.load_config(), log)
     assert [e.name for e in entries] == ["delta"]
@@ -184,18 +217,36 @@ def test_local_refused_when_disallowed(env):
 def test_pin_pass_and_refuse(env):
     repos = env / "repos"
     app = make_app_repo(repos, "epsilon", "3.1.0")
-    reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}],
-                             pins={"epsilon": {"version": "3.1.0"}})
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    reg = make_registry_repo(
+        repos,
+        "team",
+        [{"repo": str(app), "branch": "main"}],
+        pins={"epsilon": {"version": "3.1.0"}},
+    )
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     cfg = installer.load_config()
     r_ok = installer.dry_run("epsilon", cfg)
     assert r_ok.ok, r_ok.message
     # now pin to a wrong version
-    reg2 = make_registry_repo(repos, "team2", [{"repo": str(app), "branch": "main"}],
-                              pins={"epsilon": {"version": "9.9.9"}})
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg2), "branch": "main", "label": "T2"}]})
+    reg2 = make_registry_repo(
+        repos,
+        "team2",
+        [{"repo": str(app), "branch": "main"}],
+        pins={"epsilon": {"version": "9.9.9"}},
+    )
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg2), "branch": "main", "label": "T2"}],
+        }
+    )
     installer._LS_CACHE.clear()
     cfg2 = installer.load_config()
     r_bad = installer.dry_run("epsilon", cfg2)
@@ -206,8 +257,13 @@ def test_local_changes_guard(env):
     repos = env / "repos"
     app = make_app_repo(repos, "zeta", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     # fake an installed copy with a local change
     inst = env / "apps" / "zeta"
     inst.mkdir(parents=True)
@@ -236,12 +292,14 @@ def _stub_copy_install(monkeypatch, env):
         _sh.copytree(src, dest, ignore=_sh.ignore_patterns(".git"))
         (dest / "installed.json").write_text(json.dumps({"version": "1.0.0"}))
         return 0, "installed (stub)", ""
+
     monkeypatch.setattr(installer, "_kirocrew_install", fake)
 
 
 def _page_update(name, env):
     """What the page does: prepare -> KiroCrew update (simulated copy) -> finish."""
     import shutil as _sh
+
     prep = installer.prepare(name)
     assert prep["ok"] and prep["installed"], prep
     src = Path(prep["source"])
@@ -267,8 +325,13 @@ def test_stamp_up_to_date_then_local_edit(env, monkeypatch):
     repos = env / "repos"
     app = make_app_repo(repos, "kappa", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     _stub_copy_install(monkeypatch, env)
     assert installer.install("kappa", installer.load_config()).ok
     assert "kappa" in installer.read_stamps()
@@ -289,8 +352,13 @@ def test_stamp_older_install_is_update_not_local_change(env, monkeypatch):
     repos = env / "repos"
     app = make_app_repo(repos, "lambda", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     _stub_copy_install(monkeypatch, env)
     assert installer.install("lambda", installer.load_config()).ok
     # a new commit lands on the branch; the installed copy is untouched
@@ -309,8 +377,13 @@ def test_logs_written_on_install_attempt(env, monkeypatch):
     repos = env / "repos"
     app = make_app_repo(repos, "eta", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     # stub kirocrew install so no real install happens
     _stub_copy_install(monkeypatch, env)
     cfg = installer.load_config()
@@ -344,12 +417,18 @@ def test_registry_edit_ops(env):
 # saved app list (page opens fast) + refresh
 # --------------------------------------------------------------------------- #
 
+
 def _one_app_registry(env, name="delta", version="1.0.0"):
     repos = env / "repos"
     app = make_app_repo(repos, name, version)
     reg = make_registry_repo(repos, f"team{_uid()}", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}],
+        }
+    )
     return app, reg
 
 
@@ -358,9 +437,11 @@ def test_cached_list_does_not_recheck_registries(env, monkeypatch):
     first = installer.cached_or_refresh()
     assert [a["name"] for a in first["apps"]] == ["delta"]
     assert first["checkedAt"].endswith("Z")
+
     # A second open must NOT touch git at all.
     def _boom(*a, **k):
         raise AssertionError("git must not run when a saved list exists")
+
     monkeypatch.setattr(installer, "_run_git", _boom)
     again = installer.cached_or_refresh()
     assert again == first
@@ -375,12 +456,19 @@ def test_refresh_picks_up_a_new_app(env):
     _git(["init", "-q", "-b", "main"], work)
     _git(["add", "-A"], work)
     _git(["commit", "-q", "-m", "one"], work)
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(work), "branch": "main", "label": "My team"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(work), "branch": "main", "label": "My team"}],
+        }
+    )
     assert [a["name"] for a in installer.cached_or_refresh()["apps"]] == ["eps"]
 
     app2 = make_app_repo(repos, "zeta", "1.0.0")
-    (work / "app-registry.json").write_text(json.dumps({"apps": [{"repo": str(app1)}, {"repo": str(app2)}]}))
+    (work / "app-registry.json").write_text(
+        json.dumps({"apps": [{"repo": str(app1)}, {"repo": str(app2)}]})
+    )
     _git(["commit", "-q", "-am", "two"], work)
     # Opening the page still shows the saved list...
     assert [a["name"] for a in installer.cached_or_refresh()["apps"]] == ["eps"]
@@ -391,8 +479,11 @@ def test_refresh_picks_up_a_new_app(env):
 def test_install_lookup_uses_saved_list(env, monkeypatch):
     _one_app_registry(env, "eta")
     installer.refresh_cache()
-    monkeypatch.setattr(installer, "resolve_apps",
-                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("no full re-check")))
+    monkeypatch.setattr(
+        installer,
+        "resolve_apps",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("no full re-check")),
+    )
     e = installer._find("eta", installer.load_config())
     assert e is not None and e.name == "eta"
 
@@ -412,12 +503,15 @@ def test_noise_files_are_not_local_changes(env, tmp_path):
 
 def test_slug_unique_for_long_paths():
     base = "/very/long/path/" + "x" * 150
-    assert installer._slug(base + "/reg-team.git", "main") != installer._slug(base + "/reg-shared.git", "main")
+    assert installer._slug(base + "/reg-team.git", "main") != installer._slug(
+        base + "/reg-shared.git", "main"
+    )
 
 
 # --------------------------------------------------------------------------- #
 # latest / next branch convention
 # --------------------------------------------------------------------------- #
+
 
 def _add_branch(bare: Path, branch: str, files: dict[str, str], root: Path) -> None:
     """Add *branch* to a bare repo, on top of its current HEAD, with *files* changed."""
@@ -434,11 +528,22 @@ def _add_branch(bare: Path, branch: str, files: dict[str, str], root: Path) -> N
 def test_registry_on_next_installs_latest_entries_from_next(env):
     repos = env / "repos"
     gamma = make_app_repo(repos, "gamma", "1.0.0", branch="latest")
-    _add_branch(gamma, "next", {"app.json": json.dumps({
-        "name": "gamma", "displayName": "Gamma", "version": "1.1.0",
-        "description": "gamma app (next)",
-        "ui": {"entry": "index.mjs", "pages": [{"route": "/gamma", "label": "gamma"}]},
-    })}, repos)
+    _add_branch(
+        gamma,
+        "next",
+        {
+            "app.json": json.dumps(
+                {
+                    "name": "gamma",
+                    "displayName": "Gamma",
+                    "version": "1.1.0",
+                    "description": "gamma app (next)",
+                    "ui": {"entry": "index.mjs", "pages": [{"route": "/gamma", "label": "gamma"}]},
+                }
+            )
+        },
+        repos,
+    )
     other = make_app_repo(repos, "delta", "1.0.0", branch="main")
     apps = [{"repo": str(gamma), "branch": "latest"}, {"repo": str(other), "branch": "main"}]
     reg = make_registry_repo(repos, "chan", apps, branch="latest")
@@ -446,8 +551,13 @@ def test_registry_on_next_installs_latest_entries_from_next(env):
 
     def resolve(reg_branch: str) -> dict[str, str]:
         installer._LS_CACHE.clear()
-        write_config({"allow_local": True, "allowed_orgs": [],
-                      "registries": [{"repo": str(reg), "branch": reg_branch, "label": "Official"}]})
+        write_config(
+            {
+                "allow_local": True,
+                "allowed_orgs": [],
+                "registries": [{"repo": str(reg), "branch": reg_branch, "label": "Official"}],
+            }
+        )
         log: list[str] = []
         entries = installer.resolve_apps(installer.load_config(), log)
         return {e.name: (e.branch, e.description) for e in entries}
@@ -466,24 +576,48 @@ def test_registry_on_next_installs_latest_entries_from_next(env):
 # Choosing latest or next: one general choice + one per app
 # --------------------------------------------------------------------------- #
 
+
 def _channel_setup(env):
     repos = env / "repos"
     apps = {}
     for name in ("eps", "zeta"):
         bare = make_app_repo(repos, name, "1.0.0", branch="latest")
-        _add_branch(bare, "next", {"app.json": json.dumps({
-            "name": name, "version": "1.1.0", "description": f"{name} (next)",
-            "ui": {"entry": "index.mjs", "pages": [{"route": f"/{name}", "label": name}]},
-        })}, repos)
+        _add_branch(
+            bare,
+            "next",
+            {
+                "app.json": json.dumps(
+                    {
+                        "name": name,
+                        "version": "1.1.0",
+                        "description": f"{name} (next)",
+                        "ui": {
+                            "entry": "index.mjs",
+                            "pages": [{"route": f"/{name}", "label": name}],
+                        },
+                    }
+                )
+            },
+            repos,
+        )
         apps[name] = bare
     only_latest = make_app_repo(repos, "eta", "1.0.0", branch="latest")
     apps["eta"] = only_latest
     pins = {"eps": {"version": "1.0.0"}}
-    reg = make_registry_repo(repos, "official",
-                             [{"repo": str(b), "branch": "latest"} for b in apps.values()],
-                             branch="latest", pins=pins)
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}]})
+    reg = make_registry_repo(
+        repos,
+        "official",
+        [{"repo": str(b), "branch": "latest"} for b in apps.values()],
+        branch="latest",
+        pins=pins,
+    )
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}],
+        }
+    )
     return apps
 
 
@@ -495,7 +629,11 @@ def _branches() -> dict:
 def test_default_channel_is_latest(env):
     _channel_setup(env)
     got = _branches()
-    assert {n: e.branch for n, e in got.items()} == {"eps": "latest", "zeta": "latest", "eta": "latest"}
+    assert {n: e.branch for n, e in got.items()} == {
+        "eps": "latest",
+        "zeta": "latest",
+        "eta": "latest",
+    }
     assert got["eps"].pinned == "1.0.0"
 
 
@@ -557,25 +695,38 @@ def test_finish_runs_install_script_and_checks_tools(env, monkeypatch):
     uid = _uid()
     work = repos / f"mu-work-{uid}"
     work.mkdir(parents=True)
-    (work / "app.json").write_text(json.dumps({
-        "name": "mu", "version": "1.0.0",
-        "setup": {"onInstall": "echo built > \"$HOME_MARK\""},
-        "dependencies": {"commands": ["definitely-not-a-tool-xyz"], "optionalCommands": ["also-missing-xyz"]},
-    }))
+    (work / "app.json").write_text(
+        json.dumps(
+            {
+                "name": "mu",
+                "version": "1.0.0",
+                "setup": {"onInstall": 'echo built > "$HOME_MARK"'},
+                "dependencies": {
+                    "commands": ["definitely-not-a-tool-xyz"],
+                    "optionalCommands": ["also-missing-xyz"],
+                },
+            }
+        )
+    )
     _git(["init", "-q", "-b", "main"], work)
     _git(["add", "-A"], work)
     _git(["commit", "-q", "-m", "init"], work)
     bare = repos / f"mu-{uid}.git"
     _git(["clone", "-q", "--bare", str(work), str(bare)], repos)
     reg = make_registry_repo(repos, "team", [{"repo": str(bare), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     mark = env / "mark.txt"
     monkeypatch.setenv("HOME_MARK", str(mark))
     _stub_copy_install(monkeypatch, env)
     r = installer.install("mu", installer.load_config())
-    assert mark.read_text().strip() == "built"           # install script ran
-    assert not r.ok                                      # a required tool is missing
+    assert mark.read_text().strip() == "built"  # install script ran
+    assert not r.ok  # a required tool is missing
     assert any("MISSING required tools: definitely-not-a-tool-xyz" in d for d in r.details)
     assert any("also-missing-xyz" in d for d in r.details)
     assert "mu" in installer.read_stamps()
@@ -585,8 +736,13 @@ def test_cli_install_refuses_already_installed(env, monkeypatch):
     repos = env / "repos"
     app = make_app_repo(repos, "nu", "1.0.0")
     reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}])
-    write_config({"allow_local": True, "allowed_orgs": [],
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "T"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "registries": [{"repo": str(reg), "branch": "main", "label": "T"}],
+        }
+    )
     _stub_copy_install(monkeypatch, env)
     assert installer.install("nu", installer.load_config()).ok
     r = installer.install("nu", installer.load_config())
@@ -613,6 +769,7 @@ def test_install_script_without_exec_bit_runs_with_bash(tmp_path):
 # listed only on the registry's next branch appear.
 # --------------------------------------------------------------------------- #
 
+
 def _registry_with_next_index(env):
     """A registry on `latest` listing one app; its `next` branch lists two.
 
@@ -622,26 +779,48 @@ def _registry_with_next_index(env):
     apps = {}
     for name in ("alpha", "beta"):
         bare = make_app_repo(repos, name, "1.0.0", branch="latest")
-        _add_branch(bare, "next", {"app.json": json.dumps({
-            "name": name, "version": "1.1.0", "description": f"{name} (next)",
-            "ui": {"entry": "index.mjs", "pages": [{"route": f"/{name}", "label": name}]},
-        })}, repos)
+        _add_branch(
+            bare,
+            "next",
+            {
+                "app.json": json.dumps(
+                    {
+                        "name": name,
+                        "version": "1.1.0",
+                        "description": f"{name} (next)",
+                        "ui": {
+                            "entry": "index.mjs",
+                            "pages": [{"route": f"/{name}", "label": name}],
+                        },
+                    }
+                )
+            },
+            repos,
+        )
         apps[name] = bare
     # latest index: alpha only; next index: alpha + beta (beta is new on next)
     latest_apps = [{"repo": str(apps["alpha"]), "branch": "latest"}]
-    reg = make_registry_repo(repos, "official", latest_apps,
-                             branch="latest",
-                             pins={"alpha": {"version": "1.0.0"}})
-    next_apps = [{"repo": str(apps["alpha"]), "branch": "latest"},
-                 {"repo": str(apps["beta"]), "branch": "latest"}]
+    reg = make_registry_repo(
+        repos, "official", latest_apps, branch="latest", pins={"alpha": {"version": "1.0.0"}}
+    )
+    next_apps = [
+        {"repo": str(apps["alpha"]), "branch": "latest"},
+        {"repo": str(apps["beta"]), "branch": "latest"},
+    ]
     _add_branch(reg, "next", {"app-registry.json": json.dumps({"apps": next_apps})}, repos)
     return reg, apps
 
 
 def test_general_latest_reads_registry_index_from_latest(env):
     reg, _apps = _registry_with_next_index(env)
-    write_config({"allow_local": True, "allowed_orgs": [], "channel": "latest",
-                  "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "channel": "latest",
+            "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}],
+        }
+    )
     entries = {e.name: e for e in installer.resolve_apps(installer.load_config(), [])}
     # latest index lists only alpha
     assert set(entries) == {"alpha"}
@@ -651,8 +830,14 @@ def test_general_latest_reads_registry_index_from_latest(env):
 
 def test_general_next_reads_registry_index_from_next(env):
     reg, _apps = _registry_with_next_index(env)
-    write_config({"allow_local": True, "allowed_orgs": [], "channel": "next",
-                  "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "channel": "next",
+            "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}],
+        }
+    )
     installer._LS_CACHE.clear()
     entries = {e.name: e for e in installer.resolve_apps(installer.load_config(), [])}
     # next index lists alpha AND beta: the app new only on the registry's next
@@ -668,11 +853,18 @@ def test_general_next_reads_registry_index_from_next(env):
 def test_general_next_falls_back_when_registry_has_no_next(env):
     repos = env / "repos"
     app = make_app_repo(repos, "alpha", "1.0.0", branch="latest")
-    reg = make_registry_repo(repos, "official",
-                             [{"repo": str(app), "branch": "latest"}], branch="latest")
+    reg = make_registry_repo(
+        repos, "official", [{"repo": str(app), "branch": "latest"}], branch="latest"
+    )
     # NO next branch on the registry.
-    write_config({"allow_local": True, "allowed_orgs": [], "channel": "next",
-                  "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}]})
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "channel": "next",
+            "registries": [{"repo": str(reg), "branch": "latest", "label": "Official"}],
+        }
+    )
     installer._LS_CACHE.clear()
     log: list[str] = []
     entries = {e.name: e for e in installer.resolve_apps(installer.load_config(), log)}
@@ -685,10 +877,15 @@ def test_registry_configured_on_other_branch_is_unchanged_by_next(env):
     """A local registry on `main` is not switched to next by the general choice."""
     repos = env / "repos"
     app = make_app_repo(repos, "alpha", "1.0.0", branch="main")
-    reg = make_registry_repo(repos, "team",
-                             [{"repo": str(app), "branch": "main"}], branch="main")
-    write_config({"allow_local": True, "allowed_orgs": [], "channel": "next",
-                  "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}]})
+    reg = make_registry_repo(repos, "team", [{"repo": str(app), "branch": "main"}], branch="main")
+    write_config(
+        {
+            "allow_local": True,
+            "allowed_orgs": [],
+            "channel": "next",
+            "registries": [{"repo": str(reg), "branch": "main", "label": "My team"}],
+        }
+    )
     installer._LS_CACHE.clear()
     entries = {e.name: e for e in installer.resolve_apps(installer.load_config(), [])}
     assert entries["alpha"].registry_branch == "main"
@@ -717,12 +914,16 @@ def test_giturl_only_registry_is_read(env):
 
 
 def test_prepare_refuses_machine_bound_package_before_install(env, monkeypatch):
-    entry = installer.AppEntry("example", "https://github.com/example/app.git", "latest", "Example", "registry")
+    entry = installer.AppEntry(
+        "example", "https://github.com/example/app.git", "latest", "Example", "registry"
+    )
     cache = installer.app_sources_dir() / installer._app_slug(entry.repo, entry.branch)
     cache.mkdir(parents=True)
     (cache / "app.json").write_text('{"name":"example","version":"1.0.0"}')
     (cache / "agents").mkdir()
-    (cache / "agents/worker.json").write_text('{"prompt":"file:///Users/someone/private/prompt.md"}')
+    (cache / "agents/worker.json").write_text(
+        '{"prompt":"file:///Users/someone/private/prompt.md"}'
+    )
     monkeypatch.setattr(installer, "_find", lambda *args: entry)
     monkeypatch.setattr(installer, "_sync_repo", lambda *args: "")
     monkeypatch.setattr(installer, "_head_sha", lambda *args: "a" * 40)
@@ -748,7 +949,11 @@ def test_owner_can_add_a_registry_from_another_organisation(env):
 
 
 def test_registry_org_is_parsed_from_the_actual_github_host(env):
-    for url in ["https://example.com/github.com/my-team/apps", "https://github.com.evil.example/my-team/apps", "https://" + ":".join(("fixture-user", "fixture-value")) + "@github.com/my-team/apps"]:
+    for url in [
+        "https://example.com/github.com/my-team/apps",
+        "https://github.com.evil.example/my-team/apps",
+        "https://" + ":".join(("fixture-user", "fixture-value")) + "@github.com/my-team/apps",
+    ]:
         assert installer.github_org(url) is None
 
 
@@ -756,41 +961,51 @@ def test_registry_org_is_parsed_from_the_actual_github_host(env):
 # local-path recognition (POSIX, Windows, UNC, file://) -- offline, pure logic
 # --------------------------------------------------------------------------- #
 
-@pytest.mark.parametrize("repo", [
-    "/home/me/repo",                         # POSIX absolute
-    "~/repo",                                # POSIX home
-    r"C:\Users\me\repo",                     # Windows drive, backslash
-    "C:/Users/me/repo",                      # Windows drive, forward slash
-    "d:/lower/drive/letter",                 # drive letter is case-insensitive
-    r"\\server\share\repo",                  # UNC
-    "file:///home/me/repo",                  # file URL, POSIX
-    "file:///C:/Users/me/repo",              # file URL, Windows drive
-])
+
+@pytest.mark.parametrize(
+    "repo",
+    [
+        "/home/me/repo",  # POSIX absolute
+        "~/repo",  # POSIX home
+        r"C:\Users\me\repo",  # Windows drive, backslash
+        "C:/Users/me/repo",  # Windows drive, forward slash
+        "d:/lower/drive/letter",  # drive letter is case-insensitive
+        r"\\server\share\repo",  # UNC
+        "file:///home/me/repo",  # file URL, POSIX
+        "file:///C:/Users/me/repo",  # file URL, Windows drive
+    ],
+)
 def test_is_local_path_accepts_local_forms(repo):
     assert installer.is_local_path(repo) is True
 
 
-@pytest.mark.parametrize("repo", [
-    "https://github.com/haal-ai/kiro-crew-registry",
-    "git@github.com:example-org/some-repo.git",
-    "ssh://git@example.com/x.git",
-    "github.com/org/repo",
-])
+@pytest.mark.parametrize(
+    "repo",
+    [
+        "https://github.com/haal-ai/kiro-crew-registry",
+        "git@github.com:example-org/some-repo.git",
+        "ssh://git@example.com/x.git",
+        "github.com/org/repo",
+    ],
+)
 def test_is_local_path_rejects_remote_urls(repo):
     assert installer.is_local_path(repo) is False
 
 
-@pytest.mark.parametrize("repo,expected", [
-    ("/home/me/repo", "/home/me/repo"),
-    (r"C:\Users\me\repo", r"C:\Users\me\repo"),
-    ("C:/Users/me/repo", "C:/Users/me/repo"),
-    # file:// URLs are decoded to a real OS path (scheme + spurious leading
-    # slash before a drive letter removed), which was the Windows bug.
-    ("file:///home/me/repo", "/home/me/repo"),
-    ("file:///C:/Users/me/repo", "C:/Users/me/repo"),
-    ("file:///C:/Users/with%20space/repo", "C:/Users/with space/repo"),
-    (r"\\server\share\repo", r"\\server\share\repo"),
-])
+@pytest.mark.parametrize(
+    "repo,expected",
+    [
+        ("/home/me/repo", "/home/me/repo"),
+        (r"C:\Users\me\repo", r"C:\Users\me\repo"),
+        ("C:/Users/me/repo", "C:/Users/me/repo"),
+        # file:// URLs are decoded to a real OS path (scheme + spurious leading
+        # slash before a drive letter removed), which was the Windows bug.
+        ("file:///home/me/repo", "/home/me/repo"),
+        ("file:///C:/Users/me/repo", "C:/Users/me/repo"),
+        ("file:///C:/Users/with%20space/repo", "C:/Users/with space/repo"),
+        (r"\\server\share\repo", r"\\server\share\repo"),
+    ],
+)
 def test_local_fs_path_resolves_to_real_path(repo, expected):
     assert installer.local_fs_path(repo) == expected
 
@@ -820,7 +1035,7 @@ def test_file_url_to_real_repo_is_readable(tmp_path):
     _git(["init", "-q", "-b", "main"], work)
     _git(["add", "-A"], work)
     _git(["commit", "-q", "-m", "init"], work)
-    url = work.as_uri()                      # file:///... in the OS's own form
+    url = work.as_uri()  # file:///... in the OS's own form
     ok, detail = installer.can_read(url, "main")
     assert ok, detail
 
@@ -833,7 +1048,9 @@ def test_fresh_installation_starts_stable_without_registry_grants(env, monkeypat
     assert cfg["allowed_orgs"] == []
     assert installer._registry_specs(cfg) == []
     assert not installer.org_allowed("https://github.com/unapproved-org/app", cfg)[0]
-    cfg = installer.add_registry("https://github.com/example-org/catalog", "latest", "Approved", cfg)
+    cfg = installer.add_registry(
+        "https://github.com/example-org/catalog", "latest", "Approved", cfg
+    )
     assert cfg["allowed_orgs"] == ["example-org"]
     assert installer.org_allowed("https://github.com/example-org/app", cfg)[0]
     assert not installer.org_allowed("https://github.com/unapproved-org/app", cfg)[0]

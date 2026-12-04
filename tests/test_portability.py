@@ -1,4 +1,5 @@
 """Check portable packages without executing their code or touching user data."""
+
 import importlib.util
 import json
 import tempfile
@@ -23,10 +24,14 @@ class PortabilityTests(unittest.TestCase):
 
     def test_detects_developer_homes_in_agent_and_mcp_config(self):
         (self.root / "agents").mkdir()
-        (self.root / "agents/worker.json").write_text(json.dumps({
-            "prompt": "file:///Users/another-person/private/prompt.md",
-            "mcpServers": {"service": {"args": [r"C:\Users\someone\server.py"]}},
-        }))
+        (self.root / "agents/worker.json").write_text(
+            json.dumps(
+                {
+                    "prompt": "file:///Users/another-person/private/prompt.md",
+                    "mcpServers": {"service": {"args": [r"C:\Users\someone\server.py"]}},
+                }
+            )
+        )
         findings = portability.scan_app(self.root)
         self.assertEqual(len(findings), 1)
         self.assertIn("agents/worker.json", findings[0])
@@ -38,11 +43,15 @@ class PortabilityTests(unittest.TestCase):
             self.assertTrue(portability.scan_app(self.root), value)
 
     def test_user_relative_paths_and_web_urls_are_allowed(self):
-        (self.root / "app.json").write_text(json.dumps({
-            "prompt": "file://~/.kiro/crew/apps/example/prompt.md",
-            "source": "~/projects/example",
-            "endpoint": "https://teams.microsoft.com/api/users/ME/messages",
-        }))
+        (self.root / "app.json").write_text(
+            json.dumps(
+                {
+                    "prompt": "file://~/.kiro/crew/apps/example/prompt.md",
+                    "source": "~/projects/example",
+                    "endpoint": "https://teams.microsoft.com/api/users/ME/messages",
+                }
+            )
+        )
         self.assertEqual(portability.scan_app(self.root), [])
 
     def test_does_not_scan_saved_user_data_or_test_fixtures(self):
@@ -65,7 +74,12 @@ class PortabilityTests(unittest.TestCase):
         self.assertEqual(self.registry(gitUrl="https://github.com/example/app"), [])
 
     def test_shared_registry_rejects_local_repos_and_credentials(self):
-        for value in ["/Users/someone/repo", "~/repo", "file:///home/someone/repo", "https://" + ":".join(("fixture-user", "fixture-value")) + "@github.com/example/app"]:
+        for value in [
+            "/Users/someone/repo",
+            "~/repo",
+            "file:///home/someone/repo",
+            "https://" + ":".join(("fixture-user", "fixture-value")) + "@github.com/example/app",
+        ]:
             self.assertTrue(self.registry(repo=value), value)
 
     def test_conflicting_repository_aliases_fail(self):

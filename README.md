@@ -1,6 +1,6 @@
 # Registry Management
 
-**v0.2.5 proof of concept: needs more work before it can be deployed and maintained.**
+**v0.3.0 proof of concept: needs more work before it can be deployed and maintained.**
 
 A Kiro Crew app that installs and updates **approved** Kiro Crew apps from one
 or more git registries, in priority order, using your own git login.
@@ -12,6 +12,9 @@ or more git registries, in priority order, using your own git login.
 - One click to install or update an app, or **Update all**. Each app keeps its
   settings and history.
 - Every run is logged; a failed run can be handed to the agent with one click.
+- Each app's last run is reported apart from its file state, so a failed setup or enable
+  is not read as "ready", and only the unfinished step is retried, after the installed
+  copy is re-checked.
 
 ## Documentation
 
@@ -24,8 +27,13 @@ or more git registries, in priority order, using your own git login.
 
 - `backend/installer.py` — the engine (stdlib only); also a CLI
   (`python3 backend/installer.py --list | --dry-run <app>`).
-- `backend/routes.py` — the page's API, `ui/index.mjs` — the page.
-- Tests: `python3 -m pytest -q tests`.
+- `backend/routes.py` — the page's API; `backend/outcomes.py` — the per-app record of the
+  last operation (separate from the install stamps, which describe files only).
+- `ui/index.mjs` — the page; `ui/api.mjs` — the HTTP boundary; `ui/operations.mjs` — the
+  install/update sequence and its outcome rules; `ui/view.mjs` — the display rules.
+- Tests: `make check` runs Ruff, pytest with coverage, ESLint, Prettier and the page's
+  unit tests. `make browser` runs the Playwright tests in `tests/browser` against a local
+  esbuild host with every gateway call intercepted (no real gateway, no network).
 - Work on a `feat/*` branch cut from `next`; `next` is moved forward to `latest` to release.
 
 See [Installation on another computer](docs/portability.md) for portable packages, Git access, prerequisites and release checks.

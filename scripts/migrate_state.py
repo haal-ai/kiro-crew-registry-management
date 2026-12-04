@@ -1,11 +1,13 @@
 """Copy private app state to an empty destination without changing the source."""
+
 from __future__ import annotations
+
 import argparse
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import tempfile
+from pathlib import Path
 
 
 def migrate(source: Path, destination: Path) -> int:
@@ -36,12 +38,19 @@ def migrate(source: Path, destination: Path) -> int:
                 directory.chmod(0o700)
             shutil.copy2(original, target)
             target.chmod(0o600)
-            if hashlib.sha256(original.read_bytes()).digest() != hashlib.sha256(target.read_bytes()).digest():
-                raise RuntimeError("State copy changed during migration; stop both app instances and retry")
+            if (
+                hashlib.sha256(original.read_bytes()).digest()
+                != hashlib.sha256(target.read_bytes()).digest()
+            ):
+                raise RuntimeError(
+                    "State copy changed during migration; stop both app instances and retry"
+                )
         # Recheck existence to refuse the common case of concurrent creation.
         # The caller must stop both apps and reserve the destination before use.
         if destination.exists():
-            raise ValueError("Destination appeared during migration; no existing state was replaced")
+            raise ValueError(
+                "Destination appeared during migration; no existing state was replaced"
+            )
         os.rename(temporary, destination)
         return len(files)
     finally:

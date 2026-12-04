@@ -1,0 +1,23 @@
+{
+  "name": "registry-management-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint ui tests/ui tests/browser scripts/ui-test-host.mjs *.mjs",
+    "format:check": "prettier --check ui tests/ui tests/browser scripts/ui-test-host.mjs *.json *.mjs .github/workflows/product-ci.yml",
+    "test": "node --test tests/ui/*.test.mjs",
+    "test:browser": "playwright test",
+    "check": "npm run lint && npm run format:check && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.58.2",
+    "esbuild": "0.25.5",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "16.2.0",
+    "prettier": "3.5.3",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}

@@ -1,8 +1,10 @@
 """State moves between app identities only through a verified non-destructive copy."""
+
 import importlib.util
 import json
-from pathlib import Path
 import stat
+from pathlib import Path
+
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +16,9 @@ spec.loader.exec_module(migration)
 def test_copy_preserves_config_and_original_and_restricts_access(tmp_path):
     source = tmp_path / "old" / "data"
     source.mkdir(parents=True)
-    original = json.dumps({"registries":[{"repo":"https://github.com/example-org/private"}], "channel":"next"}).encode()
+    original = json.dumps(
+        {"registries": [{"repo": "https://github.com/example-org/private"}], "channel": "next"}
+    ).encode()
     (source / "config.json").write_bytes(original)
     (source / "logs").mkdir()
     (source / "logs" / "run.log").write_text("kept log")
